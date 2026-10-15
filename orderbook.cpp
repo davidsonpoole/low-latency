@@ -6,37 +6,17 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
-#include <stdexcept>
-#include <unordered_map>
 #include <vector>
 #include "OrderBook.h"
 #include "message_spec.h"
 #include "UnsortedOrderBook.h"
 #include "SortedOrderBook.h"
 #include "OrderMapBook.h"
+#include "DirectMap.h"
 
 constexpr static bool DEBUG = false;
 constexpr static bool LOG_MESSAGES_PROCESSED = false;
 
-constexpr static long ORDERPOOL = 4L * 1024 * 1024;
-Order *pool;
-
-Order *newOrder() {
-    Order *o = pool;
-    if (o == nullptr) {
-        throw std::runtime_error("Out of memory!\n");
-    }
-    pool = pool->next;
-
-    o->clear();
-
-    return o;
-}
-
-void freeOrder(Order *o) {
-    o->next = pool;
-    pool = o;
-}
 
 // Templated on the concrete book so every add/remove inlines. main() picks the
 // instantiation at startup; see run<Book>() below.
@@ -45,15 +25,8 @@ class Itch50Parser {
 public:
     using StockImpl = Stock<Book>;
 
-    Itch50Parser(int numStocks, long numOrders) {
+    Itch50Parser(int numStocks, long numOrders) : orders(numOrders) {
         stocks.resize(numStocks);
-        orders.reserve(numOrders);
-
-        for (long i=0; i<numOrders; i++) {
-            Order *o = new Order();
-            o->next = pool;
-            pool = o;
-        }
     }
 
     void parse(char * buf) {
@@ -157,10 +130,12 @@ public:
             return;
         }
 
-        Order *o = newOrder();
+        uint32_t i = pool.alloc();
+        Order& o = pool[i];
 
-        o->init(ntohll(msg->orderRefNum), ntohl(msg->price), ntohl(msg->quantity), msg->side == 'B');
-        addOrder(s, o);
+        o.init(ntohll(msg->orderRefNum), ntohl(msg->price), ntohl(msg->quantity), msg->side == 'B');
+
+        addOrder(s, i);
     }
 
     void onAddOrderAttr(AddOrderAttrMsg* msg) {
@@ -178,9 +153,12 @@ public:
             return;
         }
 
-        Order *o = newOrder();
-        o->init(ntohll(msg->orderRefNum), ntohl(msg->price), ntohl(msg->quantity), msg->side == 'B');
-        addOrder(s, o);
+        uint32_t i = pool.alloc();
+        Order& o = pool[i];
+
+        o.init(ntohll(msg->orderRefNum), ntohl(msg->price), ntohl(msg->quantity), msg->side == 'B');
+
+        addOrder(s, i);
     }
 
     void onOrderExecuted(OrderExecutedMsg* msg) {
@@ -197,16 +175,19 @@ public:
             std::cout << "Stock not found\n";
             return;
         }
-        if (orders.find(seq) == orders.end()) {
+
+        uint32_t i = orders.find(seq);
+
+        if (i == NIL) {
             std::cout << "Order not in map\n";
             return;
         }
 
-        Order *o = orders[seq];
+        Order& o = pool[i];
 
-        o->_quantity -= ntohl(msg->executedShares);
-        if (o->_quantity <= 0) {
-            removeOrder(s, o);
+        o.quantity -= ntohl(msg->executedShares);
+        if (o.quantity <= 0) {
+            removeOrder(s, i);
         }
     }
 
@@ -224,15 +205,19 @@ public:
             std::cout << "Stock not found\n";
             return;
         }
-        if (orders.find(seq) == orders.end()) {
+
+        uint32_t i = orders.find(seq);
+
+        if (i == NIL) {
             std::cout << "Order not in map\n";
             return;
         }
 
-        Order *o = orders[seq];
-        o->_quantity -= ntohl(msg->executedShares);
-        if (o->_quantity <= 0) {
-            removeOrder(s, o);
+        Order& o = pool[i];
+
+        o.quantity -= ntohl(msg->executedShares);
+        if (o.quantity <= 0) {
+            removeOrder(s, i);
         }
     }
 
@@ -250,15 +235,19 @@ public:
             std::cout << "Stock not found\n";
             return;
         }
-        if (orders.find(seq) == orders.end()) {
+
+        uint32_t i = orders.find(seq);
+
+        if (i == NIL) {
             std::cout << "Order not in map\n";
             return;
         }
 
-        Order *o = orders[seq];
-        o->_quantity -= ntohl(msg->cancelledShares);
-        if (o->_quantity <= 0) {
-            removeOrder(s, o);
+        Order& o = pool[i];
+
+        o.quantity -= ntohl(msg->cancelledShares);
+        if (o.quantity <= 0) {
+            removeOrder(s, i);
         }
     }
 
@@ -276,12 +265,15 @@ public:
             std::cout << "Stock not found\n";
             return;
         }
-        if (orders.find(seq) == orders.end()) {
+
+        uint32_t i = orders.find(seq);
+
+        if (i == NIL) {
             std::cout << "Order not in map\n";
             return;
         }
-        Order *o = orders[seq];
-        removeOrder(s, o);
+
+        removeOrder(s, i);
     }
 
     void onOrderReplace(OrderReplaceMsg* msg) {
@@ -298,19 +290,23 @@ public:
             std::cout << "Stock not found\n";
             return;
         }
-        if (orders.find(origSeq) == orders.end()) {
+
+        uint32_t i = orders.find(origSeq);
+
+        if (i == NIL) {
             std::cout << "Order not in map\n";
             return;
         }
 
-        Order *old = orders[origSeq];
-        bool isBid = old->_isBid;
-        removeOrder(s, old);
+        Order& old = pool[i];
+        bool isBid = old.isBid;
+        removeOrder(s, i);
 
-        Order *n = newOrder();
+        i = pool.alloc();
+        Order& n = pool[i];
         uint64_t seq = ntohll(msg->newOrderRefNum);
-        n->init(seq, ntohl(msg->price), ntohl(msg->quantity), isBid);
-        addOrder(s, n);
+        n.init(seq, ntohl(msg->price), ntohl(msg->quantity), isBid);
+        addOrder(s, i);
     }
 
     void onTrade(TradeMsg* msg) {
@@ -331,20 +327,22 @@ public:
 
 private:
     std::vector<StockImpl*> stocks;
-    std::unordered_map<uint64_t, Order*> orders;
+    DirectMap<uint32_t> orders;
     long orderCount = 0;
 
-    void addOrder(StockImpl *s, Order *o) {
-        s->addOrder(o);
+    void addOrder(StockImpl *s, uint32_t i) {
+        Order& o = pool[i];
+        s->addOrder(i);
         orderCount++;
-        orders[o->_sequence] = o;
+        orders.insert(o.seq, i);
     }
 
-    void removeOrder(StockImpl *s, Order* o) {
-        s->removeOrder(o);
+    void removeOrder(StockImpl *s, uint32_t i) {
+        Order& o = pool[i];
+        s->removeOrder(i);
         orderCount--;
-        orders.erase(o->_sequence);
-        freeOrder(o);
+        orders.erase(o.seq);
+        pool.release(i);
     }
 };
 

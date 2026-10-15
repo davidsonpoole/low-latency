@@ -5,61 +5,47 @@
 class UnsortedOrderBook : public OrderBook {
 public:
 
-    void add(Order* o) override {
+    void add(uint32_t i) override {
 
-        // todo book in order of price
-        //
-        //
+        Order& o = pool[i];
 
-        o->prev = tail;
-        if (tail != nullptr) {
-            tail->next = o;
+        o.prev = tail;
+        if (tail != NIL) {
+            pool[tail].next = i;
         } else {
-            head = o;
+            head = i;
         }
-        tail = o;
-
-        // Order *prev = nullptr;
-        // Order *curr = head;
-        // while (curr != nullptr) {
-        //     prev = curr;
-        //     curr = curr->next;
-        // }
-        //
-        // if (prev != nullptr) {
-        //     prev->next = o;
-        // } else {
-        //     head = o;
-        // }
-        // o->prev = prev;
+        tail = i;
     }
 
-    void remove(Order* o) override {
+    void remove(uint32_t i) override {
 
-        Order *prev = o->prev;
-        Order *next = o->next;
-        if (prev != nullptr) {
-            prev->next = next;
+        Order& o = pool[i];
+
+        uint32_t prev = o.prev;
+        uint32_t next = o.next;
+        if (prev != NIL) {
+            pool[prev].next = next;
         } else {
             head = next;
         }
 
-        if (next != nullptr) {
-            next->prev = prev;
+        if (next != NIL) {
+            pool[next].prev = prev;
         } else {
             tail = prev;
         }
 
-        o->prev = nullptr;
-        o->next = nullptr;
+        o.prev = NIL;
+        o.next = NIL;
     }
 
     bool isEmpty() override {
-        return head == nullptr;
+        return head == NIL;
     }
 
 private:
-    Order *head = nullptr;
-    Order *tail = nullptr;
+    uint32_t head = NIL;
+    uint32_t tail = NIL;
 
 };

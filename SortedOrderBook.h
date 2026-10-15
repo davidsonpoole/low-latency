@@ -5,65 +5,70 @@
 class SortedOrderBook : public OrderBook {
 public:
 
-    void add(Order* o) override {
+    void add(uint32_t i) override {
 
-        Order *prev = nullptr;
-        Order *curr = head;
-        while (curr != nullptr && isMoreAggressive(curr, o)) {
+        Order& o = pool[i];
+
+        uint32_t prev = NIL;
+        uint32_t curr = head;
+        while (curr != NIL && isMoreAggressive(pool[curr], o)) {
             prev = curr;
-            curr = curr->next;
+            curr = pool[curr].next;
         }
 
-        if (prev != nullptr) {
-            prev->next = o;
+        if (prev != NIL) {
+            pool[prev].next = i;
         } else {
-            head = o;
+            head = i;
         }
 
-        if (curr != nullptr) {
-            curr->prev = o;
+        if (curr != NIL) {
+            pool[curr].prev = i;
         }
 
-        o->prev = prev;
-        o->next = curr;
+        o.prev = prev;
+        o.next = curr;
     }
 
-    void remove(Order* o) override {
+    void remove(uint32_t i) override {
 
-        Order *prev = o->prev;
-        Order *next = o->next;
-        if (prev != nullptr) {
-            prev->next = next;
+        Order& o = pool[i];
+
+        uint32_t prev = o.prev;
+        uint32_t next = o.next;
+
+        if (prev != NIL) {
+            pool[prev].next = next;
         } else {
             head = next;
         }
 
-        if (next != nullptr) {
-            next->prev = prev;
+        if (next != NIL) {
+            pool[next].prev = prev;
         } 
 
-        o->prev = nullptr;
-        o->next = nullptr;
+        o.prev = NIL;
+        o.next = NIL;
     }
 
     bool isEmpty() override {
-        return head == nullptr;
+        return head == NIL;
     }
 
 private:
-    Order *head = nullptr;
+    uint32_t head = NIL;
 
-    bool isMoreAggressiveLevel(Order *o1, Order *o2) {
-        if (o1->_isBid) {
-            return o1->_price > o2->_price;
+    bool isMoreAggressiveLevel(Order& o1, Order& o2) {
+        if (o1.isBid) {
+            return o1.price > o2.price;
         } else {
-            return o1->_price < o2->_price;
+            return o1.price < o2.price;
         }
     }
 
-    bool isMoreAggressive(Order *o1, Order *o2) {
-        if (o1->_price == o2->_price) {
-            return o1->_sequence < o2->_sequence;
+    bool isMoreAggressive(Order& o1, Order& o2) {
+        if (o1.price == o2.price) {
+            return o1.seq< o2.seq;
         }
         return isMoreAggressiveLevel(o1, o2);
     }

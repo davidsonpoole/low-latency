@@ -1,6 +1,7 @@
 #pragma once
 
 #include "OrderBook.h"
+#include <cstdint>
 #include <iostream>
 #include <vector>
 #include <unordered_map>
@@ -12,71 +13,74 @@ public:
         orderMap.reserve(1024);
     }
 
-    void add(Order* o) override {
+    void add(uint32_t i) override {
 
-        auto& level = orderMap[o->_price];
+        Order& o = pool[i];
+        auto& level = orderMap[o.price];
 
-        if (level.second != nullptr && isMoreAggressive(level.second, o)) {
-            level.second->next = o;
-            o->prev = level.second;
-            o->next = nullptr;
-            level.second = o;
+        if (level.tail != NIL && isMoreAggressive(pool[level.tail], o)) {
+            pool[level.tail].next = i;
+            o.prev = level.tail;
+            o.next = NIL;
+            level.tail = i;
             return;
         }
 
-        Order *prev = nullptr;
-        Order *curr = level.first;
+        uint32_t prev = NIL;
+        uint32_t curr = level.head;
 
-        while (curr != nullptr && isMoreAggressive(curr, o)) {
+        while (curr != NIL && isMoreAggressive(pool[curr], o)) {
             prev = curr;
-            curr = curr->next;
+            curr = pool[curr].next;
         }
 
-        if (prev != nullptr) {
-            prev->next = o;
+        if (prev != NIL) {
+            pool[prev].next = i;
         } else {
-            level.first = o;
+            level.head = i;
         }
 
-        if (curr != nullptr) {
-            curr->prev = o;
+        if (curr != NIL) {
+            pool[curr].prev = i;
         } else {
-            level.second = o;
+            level.tail = i;
         }
 
-        o->prev = prev;
-        o->next = curr;
+        o.prev = prev;
+        o.next = curr;
     }
 
-    void remove(Order* o) override {
+    void remove(uint32_t i) override {
 
-        Order *prev = o->prev;
-        Order *next = o->next;
+        Order& o = pool[i];
 
-        if (prev != nullptr) {
-            prev->next = next;
+        uint32_t prev = o.prev;
+        uint32_t next = o.next;
+
+        if (prev != NIL) {
+            pool[prev].next = next;
         }
-        if (next != nullptr) {
-            next->prev = prev;
+        if (next != NIL) {
+            pool[next].prev = prev;
         }
 
-        if (prev == nullptr || next == nullptr) {
-            auto it = orderMap.find(o->_price);
+        if (prev == NIL || next == NIL) {
+            auto it = orderMap.find(o.price);
             if (it != orderMap.end()) {
-                if (prev == nullptr) {
-                    it->second.first = next;
+                if (prev == NIL) {
+                    it->second.head = next;
                 }
-                if (next == nullptr) {
-                    it->second.second = prev;
+                if (next == NIL) {
+                    it->second.tail = prev;
                 }
-                if (it->second.first == nullptr) {
+                if (it->second.head == NIL) {
                     orderMap.erase(it);
                 }
             }
         }
 
-        o->prev = nullptr;
-        o->next = nullptr;
+        o.prev = NIL;
+        o.next = NIL;
     }
 
     bool isEmpty() override {
@@ -85,19 +89,20 @@ public:
     }
 
 private:
-    std::unordered_map<uint32_t, std::pair<Order*, Order*>> orderMap;
+    struct Level { uint32_t head = NIL; uint32_t tail = NIL; };
+    std::unordered_map<uint32_t, Level> orderMap;
 
-    bool isMoreAggressiveLevel(Order *o1, Order *o2) {
-        if (o1->_isBid) {
-            return o1->_price > o2->_price;
+    bool isMoreAggressiveLevel(Order& o1, Order& o2) {
+        if (o1.isBid) {
+            return o1.price > o2.price;
         } else {
-            return o1->_price < o2->_price;
+            return o1.price < o2.price;
         }
     }
 
-    bool isMoreAggressive(Order *o1, Order *o2) {
-        if (o1->_price == o2->_price) {
-            return o1->_sequence < o2->_sequence;
+    bool isMoreAggressive(Order& o1, Order& o2) {
+        if (o1.price == o2.price) {
+            return o1.seq< o2.seq;
         }
         return isMoreAggressiveLevel(o1, o2);
     }
