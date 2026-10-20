@@ -392,7 +392,7 @@ int run(const char *bookName) {
 
 int main(int argc, char** argv) {
 
-    const char *bookName = argc > 1 ? argv[1] : "SortedOrderBook";
+    const char *bookName = argc > 1 ? argv[1] : "OrderMapBook";
 
     if (std::strcmp(bookName, "SortedOrderBook") == 0) {
         return run<SortedOrderBook>(bookName);
