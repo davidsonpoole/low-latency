@@ -1,11 +1,11 @@
 #pragma once
 
-#include "OrderBook.h"
+#include "../itch50/itch50.h"
 
-class UnsortedOrderBook : public OrderBook {
+class UnsortedOrderBook {
 public:
 
-    void add(uint32_t i) override {
+    void add(uint32_t i) {
 
         Order& o = pool[i];
 
@@ -18,7 +18,7 @@ public:
         tail = i;
     }
 
-    void remove(uint32_t i) override {
+    void remove(uint32_t i) {
 
         Order& o = pool[i];
 
@@ -40,7 +40,7 @@ public:
         o.next = NIL;
     }
 
-    bool isEmpty() override {
+    [[nodiscard]] bool isEmpty() const {
         return head == NIL;
     }
 

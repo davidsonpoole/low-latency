@@ -31,7 +31,7 @@ struct Order {
     }
 };
 
-constexpr static uint32_t ORDERPOOL = 4L * 1024 * 1024;
+constexpr uint32_t ORDERPOOL = 4L * 1024 * 1024;
 
 class OrderPool {
 public:
@@ -67,17 +67,6 @@ private:
 
 inline OrderPool pool(ORDERPOOL);
 
-// Interface each book implementation satisfies. Stock is templated on the
-// concrete type, so these calls devirtualize at the call site.
-class OrderBook {
-public:
-    OrderBook() = default;
-    virtual ~OrderBook() = default;
-    virtual void add(uint32_t i) = 0;
-    virtual void remove(uint32_t i) = 0;
-    virtual bool isEmpty() = 0;
-};
-
 template <typename Book>
 class Stock {
 public:
@@ -107,7 +96,6 @@ public:
     }
 
 private:
-    uint16_t locate;
     Book bids;
     Book asks;
 };

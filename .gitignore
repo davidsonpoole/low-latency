@@ -1,0 +1,15 @@
+# data / third-party docs
+data/
+spec/
+
+# build output
+orderbook
+orderbook-debug
+itch
+itch50/itch
+*.dSYM/
+*.o
+
+# IDE / OS
+.idea/
+.DS_Store

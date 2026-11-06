@@ -1,4 +1,5 @@
 #include <arpa/inet.h>
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <cstddef>
@@ -6,17 +7,26 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <optional>
+#include <type_traits>
 #include <vector>
-#include "OrderBook.h"
+#include "itch50.h"
 #include "message_spec.h"
-#include "UnsortedOrderBook.h"
-#include "SortedOrderBook.h"
-#include "OrderMapBook.h"
-#include "DirectMap.h"
+#include "../book/UnsortedOrderBook.h"
+#include "../book/SortedOrderBook.h"
+#include "../book/OrderMapBook.h"
+#include "../collections/DirectMap.h"
 
 constexpr static bool DEBUG = false;
 constexpr static bool LOG_MESSAGES_PROCESSED = false;
 
+template <typename Msg>
+[[nodiscard]] static Msg load_msg(const std::byte* p) noexcept {
+    static_assert(std::is_trivially_copyable_v<Msg>);
+    Msg m;
+    std::memcpy(&m, p, sizeof(Msg));
+    return m;
+}
 
 // Templated on the concrete book so every add/remove inlines. main() picks the
 // instantiation at startup; see run<Book>() below.
@@ -29,52 +39,66 @@ public:
         stocks.resize(numStocks);
     }
 
-    void parse(char * buf) {
-        switch (buf[0]) {
+    void parse(const std::byte* buf, std::size_t len) {
+        switch (static_cast<char>(buf[0])) {
             case 'S':
-                onSystemEvent(reinterpret_cast<SystemEventMsg*>(buf+1));
+                if (len < 1 + sizeof(SystemEventMsg)) return;
+                onSystemEvent(load_msg<SystemEventMsg>(buf+1));
                 break;
             case 'R':
-                onStockDirectory(reinterpret_cast<StockDirectoryMsg*>(buf+1));
+                if (len < 1 + sizeof(StockDirectoryMsg)) return;
+                onStockDirectory(load_msg<StockDirectoryMsg>(buf+1));
                 break;
             case 'H':
-                onStockTradingAction(reinterpret_cast<StockTradingActionMsg*>(buf+1));
+                if (len < 1 + sizeof(StockTradingActionMsg)) return;
+                onStockTradingAction(load_msg<StockTradingActionMsg>(buf+1));
                 break;
             case 'Y':
-                onRegShoShortSaleMsg(reinterpret_cast<RegShoShortSaleMsg*>(buf+1));
+                if (len < 1 + sizeof(RegShoShortSaleMsg)) return;
+                onRegShoShortSaleMsg(load_msg<RegShoShortSaleMsg>(buf+1));
                 break;
             case 'A':
-                onAddOrder(reinterpret_cast<AddOrderMsg*>(buf+1));
+                if (len < 1 + sizeof(AddOrderMsg)) return;
+                onAddOrder(load_msg<AddOrderMsg>(buf+1));
                 break;
             case 'F':
-                onAddOrderAttr(reinterpret_cast<AddOrderAttrMsg*>(buf+1));
+                if (len < 1 + sizeof(AddOrderAttrMsg)) return;
+                onAddOrderAttr(load_msg<AddOrderAttrMsg>(buf+1));
                 break;
             case 'E':
-                onOrderExecuted(reinterpret_cast<OrderExecutedMsg*>(buf+1));
+                if (len < 1 + sizeof(OrderExecutedMsg)) return;
+                onOrderExecuted(load_msg<OrderExecutedMsg>(buf+1));
                 break;
             case 'C':
-                onOrderExecutedWithPrice(reinterpret_cast<OrderExecutedWithPriceMsg*>(buf+1));
+                if (len < 1 + sizeof(OrderExecutedWithPriceMsg)) return;
+                onOrderExecutedWithPrice(load_msg<OrderExecutedWithPriceMsg>(buf+1));
                 break;
             case 'X':
-                onOrderCancel(reinterpret_cast<OrderCancelMsg*>(buf+1));
+                if (len < 1 + sizeof(OrderCancelMsg)) return;
+                onOrderCancel(load_msg<OrderCancelMsg>(buf+1));
                 break;
             case 'D':
-                onOrderDelete(reinterpret_cast<OrderDeleteMsg*>(buf+1));
+                if (len < 1 + sizeof(OrderDeleteMsg)) return;
+                onOrderDelete(load_msg<OrderDeleteMsg>(buf+1));
                 break;
             case 'U':
-                onOrderReplace(reinterpret_cast<OrderReplaceMsg*>(buf+1));
+                if (len < 1 + sizeof(OrderReplaceMsg)) return;
+                onOrderReplace(load_msg<OrderReplaceMsg>(buf+1));
                 break;
             case 'P':
-                onTrade(reinterpret_cast<TradeMsg*>(buf+1));
+                if (len < 1 + sizeof(TradeMsg)) return;
+                onTrade(load_msg<TradeMsg>(buf+1));
                 break;
             case 'Q':
-                onCrossTrade(reinterpret_cast<CrossTradeMsg*>(buf+1));
+                if (len < 1 + sizeof(CrossTradeMsg)) return;
+                onCrossTrade(load_msg<CrossTradeMsg>(buf+1));
                 break;
+            default: ;
         }
     }
 
-    void onSystemEvent(SystemEventMsg* msg) {
-        switch (msg->eventCode) {
+    void onSystemEvent(const SystemEventMsg& msg) {
+        switch (msg.eventCode) {
             case 'O':
                 std::cout << "Start of messages\n";
                 break;
@@ -93,39 +117,37 @@ public:
             case 'C':
                 std::cout << "End of messages\n";
                 break;
+            default: ;
         }
 
     }
 
 
-    void onStockDirectory(StockDirectoryMsg* msg) {
+    void onStockDirectory(const StockDirectoryMsg& msg) {
 
-        uint16_t locate = ntohs(msg->stockLocate);
-        StockImpl *s = stocks[locate];
-        if (s == nullptr) {
-            stocks[locate] = new StockImpl();
-        }
+        uint16_t locate = ntohs(msg.stockLocate);
+        if (!stocks[locate]) stocks[locate].emplace();
     }
 
-    void onStockTradingAction(StockTradingActionMsg* msg) {
+    void onStockTradingAction(const StockTradingActionMsg& msg) {
 
     }
 
-    void onRegShoShortSaleMsg(RegShoShortSaleMsg* msg) {
+    void onRegShoShortSaleMsg(const RegShoShortSaleMsg& msg) {
 
     }
 
-    void onAddOrder(AddOrderMsg* msg) {
+    void onAddOrder(const AddOrderMsg& msg) {
 
-        uint64_t seq = ntohll(msg->orderRefNum);
+        uint64_t seq = ntohll(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Adding order " << seq << '\n';
         }
 
-        uint16_t stockLocate = ntohs(msg->stockLocate);
+        uint16_t stockLocate = ntohs(msg.stockLocate);
 
-        StockImpl *s = stocks[stockLocate];
-        if (s == nullptr) {
+        auto& s = stocks[stockLocate];
+        if (!s) {
             std::cout << "Stock not found\n";
             return;
         }
@@ -133,22 +155,22 @@ public:
         uint32_t i = pool.alloc();
         Order& o = pool[i];
 
-        o.init(ntohll(msg->orderRefNum), ntohl(msg->price), ntohl(msg->quantity), msg->side == 'B');
+        o.init(ntohll(msg.orderRefNum), ntohl(msg.price), ntohl(msg.quantity), msg.side == 'B');
 
-        addOrder(s, i);
+        addOrder(*s, i);
     }
 
-    void onAddOrderAttr(AddOrderAttrMsg* msg) {
+    void onAddOrderAttr(const AddOrderAttrMsg& msg) {
 
-        uint64_t seq = ntohll(msg->orderRefNum);
+        uint64_t seq = ntohll(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Adding order " << seq << '\n';
         }
 
-        uint16_t stockLocate = ntohs(msg->stockLocate);
+        uint16_t stockLocate = ntohs(msg.stockLocate);
 
-        StockImpl *s = stocks[stockLocate];
-        if (s == nullptr) {
+        auto& s = stocks[stockLocate];
+        if (!s) {
             std::cout << "Stock not found\n";
             return;
         }
@@ -156,22 +178,22 @@ public:
         uint32_t i = pool.alloc();
         Order& o = pool[i];
 
-        o.init(ntohll(msg->orderRefNum), ntohl(msg->price), ntohl(msg->quantity), msg->side == 'B');
+        o.init(ntohll(msg.orderRefNum), ntohl(msg.price), ntohl(msg.quantity), msg.side == 'B');
 
-        addOrder(s, i);
+        addOrder(*s, i);
     }
 
-    void onOrderExecuted(OrderExecutedMsg* msg) {
+    void onOrderExecuted(const OrderExecutedMsg& msg) {
 
-        uint64_t seq = ntohll(msg->orderRefNum);
+        uint64_t seq = ntohll(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Executing order " << seq << '\n';
         }
 
-        uint16_t stockLocate = ntohs(msg->stockLocate);
+        uint16_t stockLocate = ntohs(msg.stockLocate);
 
-        StockImpl *s = stocks[stockLocate];
-        if (s == nullptr) {
+        auto& s = stocks[stockLocate];
+        if (!s) {
             std::cout << "Stock not found\n";
             return;
         }
@@ -185,23 +207,23 @@ public:
 
         Order& o = pool[i];
 
-        o.quantity -= ntohl(msg->executedShares);
+        o.quantity -= ntohl(msg.executedShares);
         if (o.quantity <= 0) {
-            removeOrder(s, i);
+            removeOrder(*s, i);
         }
     }
 
-    void onOrderExecutedWithPrice(OrderExecutedWithPriceMsg* msg) {
+    void onOrderExecutedWithPrice(const OrderExecutedWithPriceMsg& msg) {
 
-        uint64_t seq = ntohll(msg->orderRefNum);
+        uint64_t seq = ntohll(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Executing order " << seq << '\n';
         }
 
-        uint16_t stockLocate = ntohs(msg->stockLocate);
+        uint16_t stockLocate = ntohs(msg.stockLocate);
 
-        StockImpl *s = stocks[stockLocate];
-        if (s == nullptr) {
+        auto& s = stocks[stockLocate];
+        if (!s) {
             std::cout << "Stock not found\n";
             return;
         }
@@ -215,23 +237,23 @@ public:
 
         Order& o = pool[i];
 
-        o.quantity -= ntohl(msg->executedShares);
+        o.quantity -= ntohl(msg.executedShares);
         if (o.quantity <= 0) {
-            removeOrder(s, i);
+            removeOrder(*s, i);
         }
     }
 
-    void onOrderCancel(OrderCancelMsg* msg) {
+    void onOrderCancel(const OrderCancelMsg& msg) {
 
-        uint64_t seq = ntohll(msg->orderRefNum);
+        uint64_t seq = ntohll(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Cancelling order shares " << seq << '\n';
         }
 
-        uint16_t stockLocate = ntohs(msg->stockLocate);
+        uint16_t stockLocate = ntohs(msg.stockLocate);
 
-        StockImpl *s = stocks[stockLocate];
-        if (s == nullptr) {
+        auto& s = stocks[stockLocate];
+        if (!s) {
             std::cout << "Stock not found\n";
             return;
         }
@@ -245,23 +267,23 @@ public:
 
         Order& o = pool[i];
 
-        o.quantity -= ntohl(msg->cancelledShares);
+        o.quantity -= ntohl(msg.cancelledShares);
         if (o.quantity <= 0) {
-            removeOrder(s, i);
+            removeOrder(*s, i);
         }
     }
 
-    void onOrderDelete(OrderDeleteMsg* msg) {
+    void onOrderDelete(const OrderDeleteMsg& msg) {
 
-        uint64_t seq = ntohll(msg->orderRefNum);
+        uint64_t seq = ntohll(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Deleting order " << seq << '\n';
         }
 
-        uint16_t stockLocate = ntohs(msg->stockLocate);
+        uint16_t stockLocate = ntohs(msg.stockLocate);
 
-        StockImpl *s = stocks[stockLocate];
-        if (s == nullptr) {
+        auto& s = stocks[stockLocate];
+        if (!s) {
             std::cout << "Stock not found\n";
             return;
         }
@@ -273,20 +295,20 @@ public:
             return;
         }
 
-        removeOrder(s, i);
+        removeOrder(*s, i);
     }
 
-    void onOrderReplace(OrderReplaceMsg* msg) {
+    void onOrderReplace(const OrderReplaceMsg& msg) {
 
-        uint64_t origSeq = ntohll(msg->origOrderRefNum);
+        uint64_t origSeq = ntohll(msg.origOrderRefNum);
         if (DEBUG) {
             std::cout << "Replacing order " << origSeq << '\n';
         }
 
-        uint16_t stockLocate = ntohs(msg->stockLocate);
+        uint16_t stockLocate = ntohs(msg.stockLocate);
 
-        StockImpl *s = stocks[stockLocate];
-        if (s == nullptr) {
+        auto& s = stocks[stockLocate];
+        if (!s) {
             std::cout << "Stock not found\n";
             return;
         }
@@ -300,25 +322,25 @@ public:
 
         Order& old = pool[i];
         bool isBid = old.isBid;
-        removeOrder(s, i);
+        removeOrder(*s, i);
 
         i = pool.alloc();
         Order& n = pool[i];
-        uint64_t seq = ntohll(msg->newOrderRefNum);
-        n.init(seq, ntohl(msg->price), ntohl(msg->quantity), isBid);
-        addOrder(s, i);
+        uint64_t seq = ntohll(msg.newOrderRefNum);
+        n.init(seq, ntohl(msg.price), ntohl(msg.quantity), isBid);
+        addOrder(*s, i);
     }
 
-    void onTrade(TradeMsg* msg) {
+    void onTrade(const TradeMsg& msg) {
 
     }
 
-    void onCrossTrade(CrossTradeMsg* msg) {
+    void onCrossTrade(const CrossTradeMsg& msg) {
 
     }
 
     void assertEmpty() {
-        for (auto& s : stocks) {
+        for (auto s : stocks) {
             if (s) {
                 assert(s->isEmpty());
             }
@@ -326,20 +348,20 @@ public:
     }
 
 private:
-    std::vector<StockImpl*> stocks;
+    std::vector<std::optional<StockImpl>> stocks;
     DirectMap<uint32_t> orders;
     long orderCount = 0;
 
-    void addOrder(StockImpl *s, uint32_t i) {
+    void addOrder(StockImpl& s, uint32_t i) {
         Order& o = pool[i];
-        s->addOrder(i);
+        s.addOrder(i);
         orderCount++;
         orders.insert(o.seq, i);
     }
 
-    void removeOrder(StockImpl *s, uint32_t i) {
+    void removeOrder(StockImpl& s, uint32_t i) {
         Order& o = pool[i];
-        s->removeOrder(i);
+        s.removeOrder(i);
         orderCount--;
         orders.erase(o.seq);
         pool.release(i);
@@ -353,9 +375,10 @@ int run(const char *bookName) {
 
     Itch50Parser<Book> parser(10000, ORDERPOOL);
 
-    char *buf = (char*) malloc(1024);
+    std::array<std::byte, 1024> buf{};
+    auto* raw = reinterpret_cast<char*>(buf.data());
 
-    std::ifstream file("12302019.NASDAQ_ITCH50", std::ios::binary);
+    std::ifstream file("data/12302019.NASDAQ_ITCH50", std::ios::binary);
     if (!file) {
         std::cerr << "Could not open ITCH file\n";
         return 1;
@@ -369,15 +392,16 @@ int run(const char *bookName) {
 
         msgLen = ntohs(msgLen);
 
-        file.read(buf, msgLen);
+        if (msgLen > buf.size()) { std::cerr << "Truncated file"; return 1; }
 
-        parser.parse(buf);
+        if (!file.read(raw, msgLen)) break;
+
+        parser.parse(buf.data(), msgLen);
         messagesProcessed++;
         if (LOG_MESSAGES_PROCESSED && messagesProcessed % 1000000 == 0) {
             std::cout << messagesProcessed << " messages processed.\n";
         }
     }
-    free(buf);
 
     parser.assertEmpty();
 
@@ -385,7 +409,7 @@ int run(const char *bookName) {
 
     auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
 
-    std::cout << "Processed " << messagesProcessed << " messages. Elapsed time: " << elapsed.count() << "ns. Time per message: " << (double) elapsed.count() / messagesProcessed << "ns" << std::endl;
+    std::cout << "Processed " << messagesProcessed << " messages. Elapsed time: " << elapsed.count() << "ns. Time per message: " << (double) elapsed.count() / (double) messagesProcessed << "ns" << std::endl;
 
     return 0;
 }
@@ -396,9 +420,11 @@ int main(int argc, char** argv) {
 
     if (std::strcmp(bookName, "SortedOrderBook") == 0) {
         return run<SortedOrderBook>(bookName);
-    } else if (std::strcmp(bookName, "UnsortedOrderBook") == 0) {
+    }
+    if (std::strcmp(bookName, "UnsortedOrderBook") == 0) {
         return run<UnsortedOrderBook>(bookName);
-    } else if (std::strcmp(bookName, "OrderMapBook") == 0) {
+    }
+    if (std::strcmp(bookName, "OrderMapBook") == 0) {
         return run<OrderMapBook>(bookName);
     }
 

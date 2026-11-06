@@ -108,11 +108,11 @@ public:
         _capacity = capacity;
     }
 
-    std::size_t size() const {
+    [[nodiscard]] std::size_t size() const noexcept {
         return _size;
     }
 
-    std::size_t capacity() const {
+    [[nodiscard]] std::size_t capacity() const noexcept {
         return _capacity;
     }
 
