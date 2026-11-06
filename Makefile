@@ -5,11 +5,11 @@
 #   make clean
 
 CXX      ?= c++
-CXXSTD   := -std=c++17
-WARN     := -Wall -Wextra -Wno-unused-parameter
+CXXSTD   := -std=c++23
+WARN     := -Wall -Wextra -Wno-unused-parameter -Wconversion
 
-SRC      := orderbook.cpp
-HEADERS  := $(wildcard *.h)
+SRC      := itch50/itch50.cpp
+HEADERS  := $(wildcard itch50/*.h book/*.h collections/*.h)
 
 # -g costs nothing at runtime and is what makes sample(1) and lldb show
 # function names instead of addresses; drop it if you want leaner binaries.

@@ -1,19 +1,17 @@
 #pragma once
 
-#include "OrderBook.h"
+#include "../itch50/itch50.h"
 #include <cstdint>
-#include <iostream>
-#include <vector>
 #include <unordered_map>
 
-class OrderMapBook : public OrderBook {
+class OrderMapBook {
 public:
 
     OrderMapBook() {
         orderMap.reserve(1024);
     }
 
-    void add(uint32_t i) override {
+    void add(uint32_t i) {
 
         Order& o = pool[i];
         auto& level = orderMap[o.price];
@@ -50,7 +48,7 @@ public:
         o.next = curr;
     }
 
-    void remove(uint32_t i) override {
+    void remove(uint32_t i) {
 
         Order& o = pool[i];
 
@@ -83,24 +81,23 @@ public:
         o.next = NIL;
     }
 
-    bool isEmpty() override {
+    [[nodiscard]] bool isEmpty() const {
 
-        return orderMap.size() == 0;
+        return orderMap.empty();
     }
 
 private:
     struct Level { uint32_t head = NIL; uint32_t tail = NIL; };
     std::unordered_map<uint32_t, Level> orderMap;
 
-    bool isMoreAggressiveLevel(Order& o1, Order& o2) {
+    static bool isMoreAggressiveLevel(const Order& o1, const Order& o2) {
         if (o1.isBid) {
             return o1.price > o2.price;
-        } else {
-            return o1.price < o2.price;
         }
+        return o1.price < o2.price;
     }
 
-    bool isMoreAggressive(Order& o1, Order& o2) {
+    static bool isMoreAggressive(const Order& o1, const Order& o2) {
         if (o1.price == o2.price) {
             return o1.seq< o2.seq;
         }

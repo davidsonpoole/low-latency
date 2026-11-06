@@ -1,4 +1,5 @@
--std=c++17
+-std=c++23
 -xc++
 -Wall
 -Wextra
+-Wconversion
