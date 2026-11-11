@@ -1,17 +1,17 @@
 #pragma once
 
-#include "../itch50/itch50.h"
+#include "Order.h"
 #include <cstdint>
 #include <unordered_map>
 
-class OrderMapBook {
+class PriceLevelBook {
 public:
 
-    OrderMapBook() {
+    PriceLevelBook() {
         orderMap.reserve(1024);
     }
 
-    void add(uint32_t i) {
+    void add(OrderPool& pool, uint32_t i) {
 
         Order& o = pool[i];
         auto& level = orderMap[o.price];
@@ -48,7 +48,7 @@ public:
         o.next = curr;
     }
 
-    void remove(uint32_t i) {
+    void remove(OrderPool& pool, uint32_t i) {
 
         Order& o = pool[i];
 

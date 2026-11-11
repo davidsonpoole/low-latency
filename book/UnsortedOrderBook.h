@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../itch50/itch50.h"
+#include "Order.h"
 
 class UnsortedOrderBook {
 public:
 
-    void add(uint32_t i) {
+    void add(OrderPool& pool, uint32_t i) {
 
         Order& o = pool[i];
 
@@ -18,7 +18,7 @@ public:
         tail = i;
     }
 
-    void remove(uint32_t i) {
+    void remove(OrderPool& pool, uint32_t i) {
 
         Order& o = pool[i];
 
