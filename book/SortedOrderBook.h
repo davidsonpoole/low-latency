@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../itch50/itch50.h"
+#include "Order.h"
 
 class SortedOrderBook {
 public:
 
-    void add(uint32_t i) {
+    void add(OrderPool& pool, uint32_t i) {
 
         Order& o = pool[i];
 
@@ -30,7 +30,7 @@ public:
         o.next = curr;
     }
 
-    void remove(uint32_t i) {
+    void remove(OrderPool& pool, uint32_t i) {
 
         Order& o = pool[i];
 
@@ -53,6 +53,11 @@ public:
 
     [[nodiscard]] bool isEmpty() const {
         return head == NIL;
+    }
+
+    // Most aggressive resting order (best price, then earliest seq), or NIL.
+    [[nodiscard]] uint32_t front() const {
+        return head;
     }
 
 private:

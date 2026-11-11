@@ -1,7 +1,8 @@
+#pragma once
 #include <cstdint>
 #include <stdexcept>
 #include <vector>
-#include "../itch50/itch50.h"
+#include "Nil.h"
 template<typename K>
 struct DirectMap {
 
@@ -62,7 +63,7 @@ struct DirectMap {
 
         size_t hole=idx;
 
-        for (uint32_t i = (idx+1) & mask; m[i].key && i != (idx & mask); i= (i+1) & mask) {
+        for (size_t i = (idx+1) & mask; m[i].key && i != (idx & mask); i= (i+1) & mask) {
 
             size_t home = m[i].key & mask;
 

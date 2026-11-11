@@ -10,12 +10,19 @@
 #include <optional>
 #include <type_traits>
 #include <vector>
+#include <bit>
 #include "itch50.h"
-#include "message_spec.h"
-#include "../book/UnsortedOrderBook.h"
+
+#include <x86intrin.h>
+
+#include "../book/Order.h"
+#include "../book/PriceLevelBook.h"
 #include "../book/SortedOrderBook.h"
-#include "../book/OrderMapBook.h"
+#include "../book/Stock.h"
+#include "../book/UnsortedOrderBook.h"
 #include "../collections/DirectMap.h"
+#include "../mux/Multiplexor.h"
+#include "message_spec.h"
 
 constexpr static bool DEBUG = false;
 constexpr static bool LOG_MESSAGES_PROCESSED = false;
@@ -28,6 +35,31 @@ template <typename Msg>
     return m;
 }
 
+[[nodiscard]] constexpr uint64_t ntohll_(uint64_t v) noexcept {
+      if constexpr (std::endian::native == std::endian::little) return std::byteswap(v);
+      else return v;
+}
+
+[[nodiscard]] inline uint32_t orderRef(uint64_t netRef) noexcept {
+      uint64_t v = ntohll_(netRef);
+      assert(v != 0 && v <= UINT32_MAX);   // 0 is DirectMap's empty-slot marker
+      return static_cast<uint32_t>(v);
+}
+
+[[nodiscard]] inline uint64_t tsc_start() noexcept {
+    _mm_lfence();
+    uint64_t t = __rdtsc();
+    _mm_lfence();
+    return t;
+}
+
+inline uint64_t tsc_end() noexcept {
+    uint32_t cpuid;
+    uint64_t t = __rdtscp(&cpuid);
+    _mm_lfence();
+    return t;
+}
+
 // Templated on the concrete book so every add/remove inlines. main() picks the
 // instantiation at startup; see run<Book>() below.
 template <typename Book>
@@ -35,9 +67,13 @@ class Itch50Parser {
 public:
     using StockImpl = Stock<Book>;
 
-    Itch50Parser(int numStocks, long numOrders) : orders(numOrders) {
-        stocks.resize(numStocks);
+    Itch50Parser(int numStocks, uint32_t numOrders) : pool(numOrders), orders(numOrders) {
+        stocks.resize(static_cast<std::size_t>(numStocks));
     }
+
+    // Each Stock holds &pool, so the parser must stay put.
+    Itch50Parser(const Itch50Parser&) = delete;
+    Itch50Parser& operator=(const Itch50Parser&) = delete;
 
     void parse(const std::byte* buf, std::size_t len) {
         switch (static_cast<char>(buf[0])) {
@@ -126,7 +162,7 @@ public:
     void onStockDirectory(const StockDirectoryMsg& msg) {
 
         uint16_t locate = ntohs(msg.stockLocate);
-        if (!stocks[locate]) stocks[locate].emplace();
+        if (!stocks[locate]) stocks[locate].emplace(&pool);
     }
 
     void onStockTradingAction(const StockTradingActionMsg& msg) {
@@ -139,7 +175,7 @@ public:
 
     void onAddOrder(const AddOrderMsg& msg) {
 
-        uint64_t seq = ntohll(msg.orderRefNum);
+        uint32_t seq = orderRef(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Adding order " << seq << '\n';
         }
@@ -155,14 +191,14 @@ public:
         uint32_t i = pool.alloc();
         Order& o = pool[i];
 
-        o.init(ntohll(msg.orderRefNum), ntohl(msg.price), ntohl(msg.quantity), msg.side == 'B');
+        o.init(seq, ntohl(msg.price), ntohl(msg.quantity), msg.side == 'B');
 
         addOrder(*s, i);
     }
 
     void onAddOrderAttr(const AddOrderAttrMsg& msg) {
 
-        uint64_t seq = ntohll(msg.orderRefNum);
+        uint32_t seq = orderRef(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Adding order " << seq << '\n';
         }
@@ -178,14 +214,14 @@ public:
         uint32_t i = pool.alloc();
         Order& o = pool[i];
 
-        o.init(ntohll(msg.orderRefNum), ntohl(msg.price), ntohl(msg.quantity), msg.side == 'B');
+        o.init(seq, ntohl(msg.price), ntohl(msg.quantity), msg.side == 'B');
 
         addOrder(*s, i);
     }
 
     void onOrderExecuted(const OrderExecutedMsg& msg) {
 
-        uint64_t seq = ntohll(msg.orderRefNum);
+        uint32_t seq = orderRef(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Executing order " << seq << '\n';
         }
@@ -215,7 +251,7 @@ public:
 
     void onOrderExecutedWithPrice(const OrderExecutedWithPriceMsg& msg) {
 
-        uint64_t seq = ntohll(msg.orderRefNum);
+        uint32_t seq = orderRef(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Executing order " << seq << '\n';
         }
@@ -245,7 +281,7 @@ public:
 
     void onOrderCancel(const OrderCancelMsg& msg) {
 
-        uint64_t seq = ntohll(msg.orderRefNum);
+        uint32_t seq = orderRef(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Cancelling order shares " << seq << '\n';
         }
@@ -275,7 +311,7 @@ public:
 
     void onOrderDelete(const OrderDeleteMsg& msg) {
 
-        uint64_t seq = ntohll(msg.orderRefNum);
+        uint32_t seq = orderRef(msg.orderRefNum);
         if (DEBUG) {
             std::cout << "Deleting order " << seq << '\n';
         }
@@ -300,7 +336,7 @@ public:
 
     void onOrderReplace(const OrderReplaceMsg& msg) {
 
-        uint64_t origSeq = ntohll(msg.origOrderRefNum);
+        uint32_t origSeq = orderRef(msg.origOrderRefNum);
         if (DEBUG) {
             std::cout << "Replacing order " << origSeq << '\n';
         }
@@ -326,7 +362,7 @@ public:
 
         i = pool.alloc();
         Order& n = pool[i];
-        uint64_t seq = ntohll(msg.newOrderRefNum);
+        uint32_t seq = orderRef(msg.newOrderRefNum);
         n.init(seq, ntohl(msg.price), ntohl(msg.quantity), isBid);
         addOrder(*s, i);
     }
@@ -340,7 +376,7 @@ public:
     }
 
     void assertEmpty() {
-        for (auto s : stocks) {
+        for (const auto& s : stocks) {
             if (s) {
                 assert(s->isEmpty());
             }
@@ -348,6 +384,7 @@ public:
     }
 
 private:
+    OrderPool pool;   // declared first: Stocks point into it
     std::vector<std::optional<StockImpl>> stocks;
     DirectMap<uint32_t> orders;
     long orderCount = 0;
@@ -368,66 +405,91 @@ private:
     }
 };
 
+template <typename Handler>
+class FileReader {
+public:
+    FileReader(Multiplexor& mux, const std::string& filename, Handler& handler)
+        : file(filename, std::ios::binary), handler(handler) {
+        if (!file) {
+            throw std::runtime_error("Could not open ITCH file\n");
+        }
+
+        mux.registerCallback([this]() {
+            poll();
+        });
+    }
+
+private:
+    void poll() {
+        if (eof) return;
+
+        // move any partial message to the front
+        std::memmove(buf.data(), buf.data() + head, tail - head);
+        tail -= head;
+        head = 0;
+
+        file.read(reinterpret_cast<char*>(buf.data() + tail),
+            static_cast<std::streamsize>(buf.size() - tail));
+        tail += static_cast<size_t>(file.gcount());
+        if (file.eof()) eof = true;
+
+        // hand off every complete message frame
+        while (tail - head >= 2) {
+            auto len = static_cast<size_t>(
+                (std::to_integer<unsigned>(buf[head]) << 8) |
+                std::to_integer<unsigned>(buf[head + 1]));
+            if (tail - head < 2 + len) break; // partial message
+            handler.onMessage(buf.data() + head + 2, len);
+            head += 2 + len;
+        }
+    }
+
+    std::ifstream file;
+    Handler& handler;
+    std::array<std::byte, 6 * 1024> buf{};
+    size_t head = 0, tail = 0;
+    bool eof = false;
+};
+
+class Itch50Application {
+public:
+
+    Itch50Application(Multiplexor& mux, std::string& file) : mux(mux), parser(10000, ORDERPOOL), reader(mux, file, *this) {}
+
+    void onMessage(const std::byte* msg, size_t len) {
+        parser.parse(msg, len);
+        messagesProcessed++;
+    }
+
+    ~Itch50Application() {
+        std::cout << messagesProcessed << '\n';
+    }
+
+private:
+    Multiplexor& mux;
+    Itch50Parser<PriceLevelBook> parser;
+    FileReader<Itch50Application> reader;
+    long messagesProcessed = 0;
+};
+
 template <typename Book>
 int run(const char *bookName) {
 
-    std::cout << "Using " << bookName << '\n';
 
-    Itch50Parser<Book> parser(10000, ORDERPOOL);
-
-    std::array<std::byte, 1024> buf{};
-    auto* raw = reinterpret_cast<char*>(buf.data());
-
-    std::ifstream file("data/12302019.NASDAQ_ITCH50", std::ios::binary);
+    std::ifstream file("", std::ios::binary);
     if (!file) {
         std::cerr << "Could not open ITCH file\n";
         return 1;
     }
-
-    auto start = std::chrono::high_resolution_clock::now();
-    long messagesProcessed = 0;
-
-    uint16_t msgLen;
-    while (file.read(reinterpret_cast<char*>(&msgLen), 2)) {
-
-        msgLen = ntohs(msgLen);
-
-        if (msgLen > buf.size()) { std::cerr << "Truncated file"; return 1; }
-
-        if (!file.read(raw, msgLen)) break;
-
-        parser.parse(buf.data(), msgLen);
-        messagesProcessed++;
-        if (LOG_MESSAGES_PROCESSED && messagesProcessed % 1000000 == 0) {
-            std::cout << messagesProcessed << " messages processed.\n";
-        }
-    }
-
-    parser.assertEmpty();
-
-    auto end = std::chrono::high_resolution_clock::now();
-
-    auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
-
-    std::cout << "Processed " << messagesProcessed << " messages. Elapsed time: " << elapsed.count() << "ns. Time per message: " << (double) elapsed.count() / (double) messagesProcessed << "ns" << std::endl;
 
     return 0;
 }
 
 int main(int argc, char** argv) {
 
-    const char *bookName = argc > 1 ? argv[1] : "OrderMapBook";
-
-    if (std::strcmp(bookName, "SortedOrderBook") == 0) {
-        return run<SortedOrderBook>(bookName);
-    }
-    if (std::strcmp(bookName, "UnsortedOrderBook") == 0) {
-        return run<UnsortedOrderBook>(bookName);
-    }
-    if (std::strcmp(bookName, "OrderMapBook") == 0) {
-        return run<OrderMapBook>(bookName);
-    }
-
-    std::cerr << "No suitable order book: " << bookName << '\n';
+    Multiplexor mux;
+    std::string file = "data/12302019.NASDAQ_ITCH50";
+    Itch50Application app(mux, file);
+    mux.run_loop();
     return 1;
 }

@@ -5,6 +5,8 @@ spec/
 # build output
 orderbook
 orderbook-debug
+matching-engine
+matching-engine-debug
 itch
 itch50/itch
 matching_engine/main
