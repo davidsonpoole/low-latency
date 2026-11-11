@@ -1,20 +1,20 @@
 #pragma once
 
-#include "Order.h"
 #include <cstdint>
 #include <unordered_map>
 
+#include "book/Order.h"
+#include "book/OrderPool.h"
+
+namespace ll {
+
 class PriceLevelBook {
 public:
-
-    PriceLevelBook() {
-        orderMap.reserve(1024);
-    }
+    PriceLevelBook() { levels_.reserve(1024); }
 
     void add(OrderPool& pool, uint32_t i) {
-
         Order& o = pool[i];
-        auto& level = orderMap[o.price];
+        auto& level = levels_[o.price];
 
         if (level.tail != NIL && isMoreAggressive(pool[level.tail], o)) {
             pool[level.tail].next = i;
@@ -49,7 +49,6 @@ public:
     }
 
     void remove(OrderPool& pool, uint32_t i) {
-
         Order& o = pool[i];
 
         uint32_t prev = o.prev;
@@ -63,8 +62,8 @@ public:
         }
 
         if (prev == NIL || next == NIL) {
-            auto it = orderMap.find(o.price);
-            if (it != orderMap.end()) {
+            auto it = levels_.find(o.price);
+            if (it != levels_.end()) {
                 if (prev == NIL) {
                     it->second.head = next;
                 }
@@ -72,7 +71,7 @@ public:
                     it->second.tail = prev;
                 }
                 if (it->second.head == NIL) {
-                    orderMap.erase(it);
+                    levels_.erase(it);
                 }
             }
         }
@@ -81,27 +80,15 @@ public:
         o.next = NIL;
     }
 
-    [[nodiscard]] bool isEmpty() const {
-
-        return orderMap.empty();
-    }
+    [[nodiscard]] bool isEmpty() const { return levels_.empty(); }
 
 private:
-    struct Level { uint32_t head = NIL; uint32_t tail = NIL; };
-    std::unordered_map<uint32_t, Level> orderMap;
+    struct Level {
+        uint32_t head = NIL;
+        uint32_t tail = NIL;
+    };
 
-    static bool isMoreAggressiveLevel(const Order& o1, const Order& o2) {
-        if (o1.isBid) {
-            return o1.price > o2.price;
-        }
-        return o1.price < o2.price;
-    }
-
-    static bool isMoreAggressive(const Order& o1, const Order& o2) {
-        if (o1.price == o2.price) {
-            return o1.seq< o2.seq;
-        }
-        return isMoreAggressiveLevel(o1, o2);
-    }
-
+    std::unordered_map<int32_t, Level> levels_;
 };
+
+} // namespace ll

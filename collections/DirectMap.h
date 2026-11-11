@@ -1,83 +1,90 @@
 #pragma once
+
+#include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <vector>
-#include "Nil.h"
-template<typename K>
-struct DirectMap {
 
-    struct Entry {
-        K key = 0;
-        uint32_t value = -1;
-    };
+#include "collections/Nil.h"
 
-    explicit DirectMap(size_t cap) : cap(cap), mask(cap-1) {
-        m.resize(cap);
-    }
+namespace ll {
 
-    size_t probe(K key) const {
-
-        size_t i = key;
-        size_t s=0;
-        while (m[i & mask].key && m[i & mask].key != key && s!=cap) {
-            i++;
-            s++;
+// Open-addressed map from a nonzero integer key to a uint32_t value. Keys index
+// the table directly (no hash), and 0 marks an empty slot.
+template <typename K>
+class DirectMap {
+public:
+    // capacity must be a power of two.
+    explicit DirectMap(std::size_t capacity)
+        : slots_(capacity), capacity_(capacity), mask_(capacity - 1) {
+        if (!std::has_single_bit(capacity)) {
+            throw std::invalid_argument("DirectMap capacity must be a power of two");
         }
-
-        return i & mask;
     }
 
-    uint32_t find(K key) const {
-
-        size_t idx = probe(key);
-
-        return m[idx].key == key ? m[idx].value : NIL;
+    [[nodiscard]] uint32_t find(K key) const {
+        std::size_t idx = probe(key);
+        return slots_[idx].key == key ? slots_[idx].value : NIL;
     }
 
     void insert(K key, uint32_t value) {
+        std::size_t idx = probe(key);
 
-
-        size_t idx = probe(key);
-
-        if (m[idx].key && m[idx].key == key) {
+        if (slots_[idx].key && slots_[idx].key == key) {
             // already present
             return;
         }
-        if (m[idx].key) {
-            throw std::runtime_error("At capacity\n");
+        if (slots_[idx].key) {
+            throw std::runtime_error("DirectMap at capacity");
         }
 
-        m[idx] = {key, value};
+        slots_[idx] = {key, value};
     }
 
     void erase(K key) {
+        std::size_t idx = probe(key);
 
-        size_t idx = probe(key);
-
-        if (!m[idx].key || m[idx].key != key) {
-            // element doesn't exist
-            throw std::runtime_error("element doesn't exist");
+        if (!slots_[idx].key || slots_[idx].key != key) {
+            throw std::runtime_error("DirectMap key doesn't exist");
         }
 
-        m[idx] = {0,NIL};
+        slots_[idx] = Entry{};
 
-        size_t hole=idx;
+        // Backward-shift deletion: pull later entries into the hole so probes stay unbroken.
+        std::size_t hole = idx;
+        for (std::size_t i = (idx + 1) & mask_; slots_[i].key && i != idx; i = (i + 1) & mask_) {
+            std::size_t home = slots_[i].key & mask_;
 
-        for (size_t i = (idx+1) & mask; m[i].key && i != (idx & mask); i= (i+1) & mask) {
-
-            size_t home = m[i].key & mask;
-
-            if (((i-home)&mask) >= ((i-hole)&mask)) {
-                m[hole] = m[i];
-                m[i] = Entry{};
+            if (((i - home) & mask_) >= ((i - hole) & mask_)) {
+                slots_[hole] = slots_[i];
+                slots_[i] = Entry{};
                 hole = i;
             }
         }
     }
 
+    [[nodiscard]] std::size_t capacity() const noexcept { return capacity_; }
 
-    std::vector<Entry> m;
-    size_t cap;
-    size_t mask;
+private:
+    struct Entry {
+        K key = 0;
+        uint32_t value = NIL;
+    };
 
+    [[nodiscard]] std::size_t probe(K key) const {
+        std::size_t i = key;
+        std::size_t steps = 0;
+        while (slots_[i & mask_].key && slots_[i & mask_].key != key && steps != capacity_) {
+            i++;
+            steps++;
+        }
+        return i & mask_;
+    }
+
+    std::vector<Entry> slots_;
+    std::size_t capacity_;
+    std::size_t mask_;
 };
+
+} // namespace ll

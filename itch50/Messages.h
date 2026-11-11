@@ -1,4 +1,9 @@
+#pragma once
+
 #include <cstdint>
+
+namespace ll::itch50 {
+
 #pragma pack(push, 1)
 
 // Big Endian
@@ -139,3 +144,5 @@ struct CrossTradeMsg {
 };
 
 #pragma pack(pop)
+
+} // namespace ll::itch50
