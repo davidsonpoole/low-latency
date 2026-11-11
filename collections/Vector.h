@@ -1,3 +1,5 @@
+#pragma once
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -5,49 +7,51 @@
 #include <utility>
 #include <new>
 
+namespace ll {
+
 static constexpr std::size_t DEFAULT_CAPACITY = 16;
 
 template <typename T>
 class Vector {
 public:
-    Vector() noexcept : _data(nullptr), _size(0), _capacity(0) {}
+    Vector() noexcept : data_(nullptr), size_(0), capacity_(0) {}
 
     // destructor
     ~Vector() {
-        for (std::size_t i=0; i<_size; i++) {
-            _data[i].~T();
+        for (std::size_t i=0; i<size_; i++) {
+            data_[i].~T();
         }
-        deallocate(_data);
+        deallocate(data_);
     }
 
     // copy ctor
-    Vector(const Vector& o) : _size(o.size()), _capacity(o.size()) {
-        _data = allocate(_size);
+    Vector(const Vector& o) : size_(o.size()), capacity_(o.size()) {
+        data_ = allocate(size_);
         std::size_t i = 0;
         try {
-            for (; i<_size; i++) {
-                ::new (_data+i) T(o[i]);
+            for (; i<size_; i++) {
+                ::new (data_+i) T(o[i]);
             }
         } catch (...) {
             for (std::size_t j=0; j<i; j++) {
-                _data[j].~T();
+                data_[j].~T();
             }
-            deallocate(_data);
+            deallocate(data_);
             throw;
         }
     }
 
     // move ctor
-    Vector(Vector&& o) noexcept : _data(o._data), _size(o.size()), _capacity(o.capacity()) {
-        o._size = 0;
-        o._capacity = 0;
-        o._data = nullptr;
+    Vector(Vector&& o) noexcept : data_(o.data_), size_(o.size()), capacity_(o.capacity()) {
+        o.size_ = 0;
+        o.capacity_ = 0;
+        o.data_ = nullptr;
     }
 
     void swap(Vector& o) noexcept {
-        std::swap(_data, o._data);
-        std::swap(_size, o._size);
-        std::swap(_capacity, o._capacity);
+        std::swap(data_, o.data_);
+        std::swap(size_, o.size_);
+        std::swap(capacity_, o.capacity_);
     }
 
     // copy assignment
@@ -55,34 +59,34 @@ public:
     // move assignment
     Vector& operator=(Vector&& o) noexcept { Vector tmp(std::move(o)); swap(tmp); return *this; }
 
-    T&       operator[](std::size_t i)       { return _data[i]; }
-    const T& operator[](std::size_t i) const { return _data[i]; }
+    T&       operator[](std::size_t i)       { return data_[i]; }
+    const T& operator[](std::size_t i) const { return data_[i]; }
 
     void push_back(const T& e) { emplace_back(e); }
     void push_back(T&& e)      { emplace_back(std::move(e)); }
 
     template <typename... Args>
     T& emplace_back(Args&&... args) {
-        if (_size == _capacity) {
+        if (size_ == capacity_) {
             T tmp(std::forward<Args>(args)...);
-            std::size_t capacity = _capacity ? increaseCapacity(_capacity) : DEFAULT_CAPACITY;
+            std::size_t capacity = capacity_ ? increaseCapacity(capacity_) : DEFAULT_CAPACITY;
             reserve(capacity);
-            ::new (_data + _size) T(std::move(tmp));
+            ::new (data_ + size_) T(std::move(tmp));
         } else {
-            ::new (_data + _size) T(std::forward<Args>(args)...);
+            ::new (data_ + size_) T(std::forward<Args>(args)...);
         }
 
-        _size++;
-        return _data[_size-1];
+        size_++;
+        return data_[size_-1];
     }
 
     void pop_back() {
-        if (_size == 0) return;
-        _data[--_size].~T();
+        if (size_ == 0) return;
+        data_[--size_].~T();
     }
 
     void reserve(std::size_t capacity) {
-        if (capacity <= _capacity) return;
+        if (capacity <= capacity_) return;
         if (capacity > max_size()) {
             throw std::length_error("bad length");
         }
@@ -90,8 +94,8 @@ public:
         T* newArr = allocate(capacity);
         std::size_t i = 0;
         try {
-            for (; i< _size; i++) {
-                ::new (newArr + i) T(std::move_if_noexcept(_data[i]));
+            for (; i< size_; i++) {
+                ::new (newArr + i) T(std::move_if_noexcept(data_[i]));
             }
         } catch (...) {
             for (std::size_t j=0; j<i; j++) {
@@ -100,20 +104,20 @@ public:
             deallocate(newArr);
             throw;
         }
-        for (std::size_t j=0; j<_size; j++) {
-            _data[j].~T();
+        for (std::size_t j=0; j<size_; j++) {
+            data_[j].~T();
         }
-        deallocate(_data);
-        _data = newArr;
-        _capacity = capacity;
+        deallocate(data_);
+        data_ = newArr;
+        capacity_ = capacity;
     }
 
     [[nodiscard]] std::size_t size() const noexcept {
-        return _size;
+        return size_;
     }
 
     [[nodiscard]] std::size_t capacity() const noexcept {
-        return _capacity;
+        return capacity_;
     }
 
     static constexpr std::size_t max_size() {
@@ -145,7 +149,9 @@ private:
         }
     }
 
-    T* _data;
-    std::size_t _size;
-    std::size_t _capacity;
+    T* data_;
+    std::size_t size_;
+    std::size_t capacity_;
 };
+
+} // namespace ll

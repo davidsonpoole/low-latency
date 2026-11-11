@@ -3,6 +3,7 @@ data/
 spec/
 
 # build output
+build/
 orderbook
 orderbook-debug
 matching-engine

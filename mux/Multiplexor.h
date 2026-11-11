@@ -1,68 +1,40 @@
-//
-// Created by davidson on 11/9/26.
-//
+#pragma once
 
-#ifndef LOW_LATENCY_MULTIPLEXOR_H
-#define LOW_LATENCY_MULTIPLEXOR_H
-#include <deque>
-#include <functional>
-#include <vector>
+#include <concepts>
+#include <tuple>
 
-class Event {
+namespace ll {
 
+// A source does a bounded unit of work per poll() and returns false once it is finished.
+template <typename S>
+concept Pollable = requires(S& source) {
+    { source.poll() } -> std::same_as<bool>;
 };
 
-class EventListener {
-public:
-    virtual ~EventListener() = default;
-    virtual void onEvent(Event& e) = 0;
-    virtual void sendEvent(Event& e) = 0;
-};
-
+// Busy-polls a fixed set of sources until all of them are finished. The set is known
+// at compile time, so each poll() is a direct call the compiler can inline.
+template <Pollable... Sources>
 class Multiplexor {
 public:
-    void run_loop() {
-        while (1) {
-            check_events();
-            dispatch_events();
+    explicit Multiplexor(Sources&... sources) : sources_(sources...) {}
+
+    void run() {
+        while (pollAll()) {
         }
-    }
-
-    void registerCallback(const std::function<void()>& callback) {
-        callbacks.push_back(callback);
-    }
-
-    // check sockets, file I/O do I have a message to read?
-    void check_events() {
-        for (auto& callback : callbacks) {
-            callback();
-        }
-    }
-
-    // do I have a message to send
-    void dispatch_events() {
-        while (pending.size() > 0) {
-            auto event = pending.front();
-            pending.pop_front();
-            send(event);
-        }
-    }
-
-    void send(Event event) {
-        for (auto& listener : listeners) {
-            listener->sendEvent(event);
-        }
-    }
-
-    void registerEventListener(EventListener* listener) {
-        listeners.push_back(listener);
     }
 
 private:
-    std::deque<Event> pending;
-    std::deque<EventListener*> listeners;
-    std::deque<std::function<void()>> callbacks;
+    bool pollAll() {
+        return std::apply(
+            [](Sources&... sources) {
+                bool active = false;
+                ((active = sources.poll() || active), ...);
+                return active;
+            },
+            sources_);
+    }
+
+    std::tuple<Sources&...> sources_;
 };
 
-
-#endif //LOW_LATENCY_MULTIPLEXOR_H
+} // namespace ll

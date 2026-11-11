@@ -1,25 +1,27 @@
 #pragma once
 
-#include "Order.h"
+#include <cstdint>
+
+#include "book/Order.h"
+#include "book/OrderPool.h"
+
+namespace ll {
 
 class UnsortedOrderBook {
 public:
-
     void add(OrderPool& pool, uint32_t i) {
-
         Order& o = pool[i];
 
-        o.prev = tail;
-        if (tail != NIL) {
-            pool[tail].next = i;
+        o.prev = tail_;
+        if (tail_ != NIL) {
+            pool[tail_].next = i;
         } else {
-            head = i;
+            head_ = i;
         }
-        tail = i;
+        tail_ = i;
     }
 
     void remove(OrderPool& pool, uint32_t i) {
-
         Order& o = pool[i];
 
         uint32_t prev = o.prev;
@@ -27,25 +29,24 @@ public:
         if (prev != NIL) {
             pool[prev].next = next;
         } else {
-            head = next;
+            head_ = next;
         }
 
         if (next != NIL) {
             pool[next].prev = prev;
         } else {
-            tail = prev;
+            tail_ = prev;
         }
 
         o.prev = NIL;
         o.next = NIL;
     }
 
-    [[nodiscard]] bool isEmpty() const {
-        return head == NIL;
-    }
+    [[nodiscard]] bool isEmpty() const { return head_ == NIL; }
 
 private:
-    uint32_t head = NIL;
-    uint32_t tail = NIL;
-
+    uint32_t head_ = NIL;
+    uint32_t tail_ = NIL;
 };
+
+} // namespace ll

@@ -1,0 +1,121 @@
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <iomanip>
+#include <iostream>
+#include <string>
+
+#include "book/OrderBook.h"
+#include "book/PriceLevelBook.h"
+#include "book/SortedOrderBook.h"
+#include "book/UnsortedOrderBook.h"
+#include "itch50/FileReader.h"
+#include "itch50/Parser.h"
+#include "metrics/HdrHistogram.h"
+#include "metrics/Tsc.h"
+#include "mux/Multiplexor.h"
+
+namespace {
+
+constexpr const char* DEFAULT_FILE = "data/12302019.NASDAQ_ITCH50";
+constexpr std::size_t MAX_STOCKS = 10000;
+constexpr uint32_t MAX_LIVE_ORDERS = 4u * 1024 * 1024;
+constexpr uint64_t HIGHEST_TRACKABLE_TICKS = uint64_t{1} << 37; // tens of seconds
+constexpr int SIGNIFICANT_DIGITS = 3;
+
+void printLatency(const ll::HdrHistogram& latency, double ticksPerNs) {
+    const auto row = [&](const char* label, double ticks) {
+        std::cout << "  " << std::left << std::setw(9) << label << std::right << std::setw(14)
+                  << ticks / ticksPerNs << '\n';
+    };
+    const auto percentile = [&](const char* label, double p) {
+        row(label, static_cast<double>(latency.valueAtPercentile(p)));
+    };
+
+    std::cout << "latency per message (ns):\n" << std::fixed << std::setprecision(1);
+    row("min", static_cast<double>(latency.min()));
+    row("mean", latency.mean());
+    percentile("p50", 50.0);
+    percentile("p90", 90.0);
+    percentile("p99", 99.0);
+    percentile("p99.9", 99.9);
+    percentile("p99.99", 99.99);
+    percentile("p99.999", 99.999);
+    row("max", static_cast<double>(latency.max()));
+}
+
+// Instantiated once per book type, so each book's calls inline into its own message loop.
+template <ll::OrderBook Book>
+int run(const std::string& path) {
+    ll::itch50::Parser<Book> parser(MAX_STOCKS, MAX_LIVE_ORDERS);
+    ll::HdrHistogram latency(HIGHEST_TRACKABLE_TICKS, SIGNIFICANT_DIGITS);
+
+    auto onMessage = [&](const std::byte* msg, std::size_t len) {
+        const uint64_t start = ll::tscStart();
+        parser.parse(msg, len);
+        latency.record(ll::tscEnd() - start);
+    };
+
+    ll::itch50::FileReader reader(path, onMessage);
+    ll::Multiplexor mux(reader);
+
+    const uint64_t timerOverhead = ll::measureTscOverhead();
+    const ll::TscStopwatch stopwatch;
+    mux.run();
+    const double seconds = stopwatch.elapsedSeconds();
+    const double ticksPerNs = stopwatch.ticksPerNanosecond();
+
+    std::cout << "messages:     " << latency.totalCount() << '\n'
+              << "live orders:  " << parser.liveOrders() << '\n'
+              << std::fixed << std::setprecision(2) << "elapsed:      " << seconds << " s ("
+              << static_cast<double>(latency.totalCount()) / seconds / 1e6 << " M msgs/s)\n"
+              << "tsc rate:     " << ticksPerNs << " GHz\n"
+              << std::setprecision(1) << "timer cost:   "
+              << static_cast<double>(timerOverhead) / ticksPerNs
+              << " ns (included in every sample below)\n";
+    printLatency(latency, ticksPerNs);
+    return 0;
+}
+
+int usage(const char* program) {
+    std::cerr << "usage: " << program << " [--book price-level|sorted|unsorted] [file]\n"
+              << "  --book  order book implementation (default: price-level)\n"
+              << "  file    ITCH 5.0 file (default: " << DEFAULT_FILE << ")\n";
+    return 2;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    std::string book = "price-level";
+    std::string path = DEFAULT_FILE;
+    bool pathGiven = false;
+
+    for (int i = 1; i < argc; i++) {
+        const std::string arg = argv[i];
+        if (arg == "--book" && i + 1 < argc) {
+            book = argv[++i];
+        } else if (arg.starts_with("-") || pathGiven) {
+            return usage(argv[0]);
+        } else {
+            path = arg;
+            pathGiven = true;
+        }
+    }
+
+    try {
+        if (book == "price-level") {
+            return run<ll::PriceLevelBook>(path);
+        }
+        if (book == "sorted") {
+            return run<ll::SortedOrderBook>(path);
+        }
+        if (book == "unsorted") {
+            return run<ll::UnsortedOrderBook>(path);
+        }
+        return usage(argv[0]);
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}
