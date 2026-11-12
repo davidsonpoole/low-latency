@@ -6,6 +6,8 @@ spec/
 build/
 orderbook
 orderbook-debug
+itch-generator
+itch-generator-debug
 itch
 itch50/itch
 *.dSYM/
