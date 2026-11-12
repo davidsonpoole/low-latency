@@ -10,19 +10,17 @@
 
 namespace ll {
 
-inline long probes_ = 0;
-
-// Open-addressed map from a nonzero integer key to a uint32_t value. Keys index
-// the table directly (no hash), and 0 marks an empty slot.
+// Open-addressed map from a nonzero integer key to a uint32_t value. Keys are placed
+// by Fibonacci hashing with linear probing, and 0 marks an empty slot.
 template <typename K>
 class DirectMap {
 public:
-    // capacity must be a power of two.
+    // capacity must be a power of two, at least 2 (with 1, hash() would shift by 64).
     explicit DirectMap(std::size_t capacity)
         : slots_(capacity), capacity_(capacity), mask_(capacity - 1),
         shift_(64 - std::countr_zero(capacity)) {
-        if (!std::has_single_bit(capacity)) {
-            throw std::invalid_argument("DirectMap capacity must be a power of two");
+        if (!std::has_single_bit(capacity) || capacity < 2) {
+            throw std::invalid_argument("DirectMap capacity must be a power of two, at least 2");
         }
     }
 
@@ -88,7 +86,6 @@ private:
         while (slots_[i].key && slots_[i].key != key && steps != capacity_) {
             i = (i + 1) & mask_;
             steps++;
-            probes_++;
         }
         return i;
     }

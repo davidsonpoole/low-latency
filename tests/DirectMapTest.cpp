@@ -46,6 +46,8 @@ void testEraseKeepsCollidingKeysReachable() {
 
 void testCapacityLimits() {
     assert(throws([] { DirectMap<uint64_t> bad(3); }));
+    assert(throws([] { DirectMap<uint64_t> bad(1); })); // hash() would shift by 64
+    assert(throws([] { DirectMap<uint64_t> bad(0); }));
 
     DirectMap<uint64_t> m(2);
     m.insert(1, 10);
