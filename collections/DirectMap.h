@@ -10,6 +10,8 @@
 
 namespace ll {
 
+static long probes_ = 0;
+
 // Open-addressed map from a nonzero integer key to a uint32_t value. Keys index
 // the table directly (no hash), and 0 marks an empty slot.
 template <typename K>
@@ -78,6 +80,7 @@ private:
         while (slots_[i & mask_].key && slots_[i & mask_].key != key && steps != capacity_) {
             i++;
             steps++;
+            probes_++;
         }
         return i & mask_;
     }
