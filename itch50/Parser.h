@@ -16,18 +16,10 @@
 #include "book/OrderPool.h"
 #include "book/Stock.h"
 #include "collections/DirectMap.h"
+#include "itch50/Endian.h"
 #include "itch50/Messages.h"
 
 namespace ll::itch50 {
-
-template <std::unsigned_integral T>
-[[nodiscard]] constexpr T fromBigEndian(T v) noexcept {
-    if constexpr (std::endian::native == std::endian::little) {
-        return std::byteswap(v);
-    } else {
-        return v;
-    }
-}
 
 template <typename Msg>
 [[nodiscard]] Msg loadMsg(const std::byte* p) noexcept {

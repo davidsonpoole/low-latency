@@ -8,6 +8,8 @@ orderbook
 orderbook-debug
 matching-engine
 matching-engine-debug
+itch-generator
+itch-generator-debug
 itch
 itch50/itch
 matching_engine/main

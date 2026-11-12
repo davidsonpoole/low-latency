@@ -2,12 +2,13 @@
 #
 #   make                   release ITCH build -> ./orderbook              (-O2)
 #   make matching-engine   release engine     -> ./matching-engine        (-O2)
-#   make all               both release builds
-#   make debug             both debug builds  -> ./*-debug  (-O0, no inlining)
+#   make itch-generator    release generator  -> ./itch-generator         (-O2)
+#   make all               all release builds
+#   make debug             all debug builds   -> ./*-debug  (-O0, no inlining)
 #   make test              build and run tests/ under ASan and UBSan
 #   make clean
 #
-# Both programs share book/ and collections/; neither depends on the other.
+# The programs share book/, collections/ and itch50/; none depends on another.
 
 CXX      ?= c++
 CXXSTD   := -std=c++23
@@ -18,6 +19,7 @@ HEADERS  := $(wildcard */*.h)
 
 ITCH_SRC := itch50/main.cpp
 ME_SRC   := matching_engine/main.cpp
+GEN_SRC  := generator/main.cpp
 
 # -g costs nothing at runtime and is what makes sample(1) and lldb show
 # function names instead of addresses; drop it if you want leaner binaries.
@@ -28,6 +30,7 @@ TESTFLAGS := -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
 
 ITCH     := orderbook
 ME       := matching-engine
+GEN      := itch-generator
 
 TEST_SRCS := $(wildcard tests/*.cpp)
 TEST_BINS := $(TEST_SRCS:tests/%.cpp=build/tests/%)
@@ -49,17 +52,23 @@ $(ME): $(ME_SRC) $(HEADERS)
 $(ME)-debug: $(ME_SRC) $(HEADERS)
 	$(CXX) $(CXXSTD) $(WARN) $(INCLUDES) $(COMMON) $(DBGFLAGS) -o $@ $(ME_SRC)
 
+$(GEN): $(GEN_SRC) $(HEADERS)
+	$(CXX) $(CXXSTD) $(WARN) $(INCLUDES) $(COMMON) $(RELFLAGS) -o $@ $(GEN_SRC)
+
+$(GEN)-debug: $(GEN_SRC) $(HEADERS)
+	$(CXX) $(CXXSTD) $(WARN) $(INCLUDES) $(COMMON) $(DBGFLAGS) -o $@ $(GEN_SRC)
+
 build/tests/%: tests/%.cpp $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXSTD) $(WARN) $(INCLUDES) $(COMMON) $(TESTFLAGS) -o $@ $<
 
 .PHONY: all debug test clean
-all:   $(ITCH) $(ME)
-debug: $(ITCH)-debug $(ME)-debug
+all:   $(ITCH) $(ME) $(GEN)
+debug: $(ITCH)-debug $(ME)-debug $(GEN)-debug
 
 test: $(TEST_BINS)
 	@set -e; for t in $(TEST_BINS); do $$t; done
 
 clean:
-	$(RM) $(ITCH) $(ITCH)-debug $(ME) $(ME)-debug
+	$(RM) $(ITCH) $(ITCH)-debug $(ME) $(ME)-debug $(GEN) $(GEN)-debug
 	$(RM) -r *.dSYM build
