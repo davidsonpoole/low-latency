@@ -48,11 +48,11 @@ public:
     }
 
     void cancel(uint32_t seq) {
-        uint32_t i = orders_.find(seq);
-        if (i == NIL) {
+        const uint32_t* i = orders_.find(seq);
+        if (!i) {
             return;
         }
-        removeResting(i);
+        removeResting(*i);
     }
 
     [[nodiscard]] std::string print() const {
@@ -118,7 +118,7 @@ private:
 
     OrderPool pool_; // declared first: stock_ refers to it
     Stock<Book> stock_;
-    DirectMap<uint32_t> orders_; // seq -> pool index, resting orders only
+    DirectMap<uint32_t, uint32_t> orders_; // seq -> pool index, resting orders only
 };
 
 } // namespace ll
