@@ -78,7 +78,6 @@ int run(const std::string& path) {
               << static_cast<double>(timerOverhead) / ticksPerNs
               << " ns (included in every sample below)\n";
     printLatency(latency, ticksPerNs);
-    std::cout << "Probes: " << ll::probes_ << "\n";
     return 0;
 }
 
