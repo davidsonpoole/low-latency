@@ -5,14 +5,13 @@
 #include <cstdint>
 #include <stdexcept>
 #include <vector>
-
-#include "collections/Nil.h"
+#include <cassert>
 
 namespace ll {
 
-// Open-addressed map from a nonzero integer key to a uint32_t value. Keys are placed
+// Open-addressed map from a nonzero integer key to a value of type V. Keys are placed
 // by Fibonacci hashing with linear probing, and 0 marks an empty slot.
-template <typename K>
+template <typename K, typename V>
 class DirectMap {
 public:
     // capacity must be a power of two, at least 2 (with 1, hash() would shift by 64).
@@ -24,29 +23,53 @@ public:
         }
     }
 
-    [[nodiscard]] uint32_t find(K key) const {
+    V& findOrInsert(K key) {
+        assert(key != 0);
         std::size_t idx = probe(key);
-        return slots_[idx].key == key ? slots_[idx].value : NIL;
+        if (slots_[idx].key != key) {
+            if (size_ + 1 > capacity_ / 2) {
+                grow();
+                idx = probe(key);
+            }
+            assert(slots_[idx].key == 0);
+            slots_[idx] = {key, V{}};
+            ++size_;
+        }
+        return slots_[idx].value;
     }
 
-    void insert(K key, uint32_t value) {
+    [[nodiscard]] V* find(K key) {
+        std::size_t idx = probe(key);
+        return slots_[idx].key == key ? &slots_[idx].value : nullptr;
+    }
+
+    [[nodiscard]] const V* find(K key) const {
+        std::size_t idx = probe(key);
+        return slots_[idx].key == key ? &slots_[idx].value : nullptr;
+    }
+
+    void insert(K key, const V& value) {
+        assert(key != 0);
         std::size_t idx = probe(key);
 
-        if (slots_[idx].key && slots_[idx].key == key) {
+        if (slots_[idx].key == key) {
             // already present
             return;
         }
-        if (slots_[idx].key) {
-            throw std::runtime_error("DirectMap at capacity");
+        if (size_ + 1 > capacity_ / 2) {
+            grow();
+            idx = probe(key);
         }
-
+        assert(slots_[idx].key == 0);
         slots_[idx] = {key, value};
+        ++size_;
     }
 
     void erase(K key) {
+        assert(key != 0);
         std::size_t idx = probe(key);
 
-        if (!slots_[idx].key || slots_[idx].key != key) {
+        if (slots_[idx].key != key) {
             throw std::runtime_error("DirectMap key doesn't exist");
         }
 
@@ -54,7 +77,7 @@ public:
 
         // Backward-shift deletion: pull later entries into the hole so probes stay unbroken.
         std::size_t hole = idx;
-        for (std::size_t i = (idx + 1) & mask_; slots_[i].key && i != idx; i = (i + 1) & mask_) {
+        for (std::size_t i = (idx + 1) & mask_; slots_[i].key; i = (i + 1) & mask_) {
             std::size_t home = hash(slots_[i].key);
 
             if (((i - home) & mask_) >= ((i - hole) & mask_)) {
@@ -63,14 +86,16 @@ public:
                 hole = i;
             }
         }
+        --size_;
     }
 
     [[nodiscard]] std::size_t capacity() const noexcept { return capacity_; }
+    [[nodiscard]] bool empty() const noexcept { return size_ == 0; }
 
 private:
     struct Entry {
         K key = 0;
-        uint32_t value = NIL;
+        V value{};
     };
 
     // Fibonacci hashing: 2^64 / golden ratio, rounded to odd. The top log2(capacity) bits
@@ -82,16 +107,40 @@ private:
 
     [[nodiscard]] std::size_t probe(K key) const {
         std::size_t i = hash(key);
-        std::size_t steps = 0;
-        while (slots_[i].key && slots_[i].key != key && steps != capacity_) {
+        while (slots_[i].key && slots_[i].key != key) {
             i = (i + 1) & mask_;
-            steps++;
         }
         return i;
     }
 
+    // private method puts an entry that is not present into the table that has room
+    void place(K key, const V& value) {
+        std::size_t i = hash(key);
+        while (slots_[i].key) {
+            i = (i + 1) & mask_;
+        }
+        slots_[i] = {key, value};
+        ++size_;
+    }
+
+    void grow() {
+        std::vector<Entry> old = std::move(slots_);
+        slots_ = std::vector<Entry>(capacity_ * 2);
+        capacity_ *= 2;
+        mask_ = capacity_ - 1;
+        shift_ = 64 - std::countr_zero(capacity_);
+        size_ = 0;
+
+        for (const Entry& e : old) {
+            if (e.key != 0) {
+                place(e.key, e.value);
+            }
+        }
+    }
+
     std::vector<Entry> slots_;
     std::size_t capacity_;
+    std::size_t size_ = 0;
     std::size_t mask_;
     unsigned shift_;
 };
