@@ -183,11 +183,12 @@ private:
     }
 
     [[nodiscard]] uint32_t findOrder(uint64_t netRef) {
-        const uint32_t i = orders_.find(orderRef(netRef));
-        if (i == NIL) {
+        const uint32_t* i = orders_.find(orderRef(netRef));
+        if (!i) {
             std::cout << "Order not in map\n";
+            return NIL;
         }
-        return i;
+        return *i;
     }
 
     void addOrder(StockImpl& stock, uint32_t seq, uint32_t netPrice, uint32_t netQuantity,
@@ -209,7 +210,7 @@ private:
 
     OrderPool pool_; // declared first: Stocks refer to it
     std::vector<std::optional<StockImpl>> stocks_;
-    DirectMap<uint32_t> orders_;
+    DirectMap<uint32_t, uint32_t> orders_;
     std::size_t liveOrders_ = 0;
 };
 

@@ -1,20 +1,20 @@
 #pragma once
 
 #include <cstdint>
-#include <unordered_map>
 
 #include "book/Order.h"
 #include "book/OrderPool.h"
+#include "collections/DirectMap.h"
 
 namespace ll {
 
 class PriceLevelBook {
 public:
-    PriceLevelBook() { levels_.reserve(1024); }
+    PriceLevelBook() : levels_(16) {}
 
     void add(OrderPool& pool, uint32_t i) {
         Order& o = pool[i];
-        auto& level = levels_[o.price];
+        Level& level = levels_.findOrInsert(o.price);
 
         if (level.tail != NIL && isMoreAggressive(pool[level.tail], o)) {
             pool[level.tail].next = i;
@@ -62,16 +62,16 @@ public:
         }
 
         if (prev == NIL || next == NIL) {
-            auto it = levels_.find(o.price);
-            if (it != levels_.end()) {
+            auto level = levels_.find(o.price);
+            if (level != nullptr) {
                 if (prev == NIL) {
-                    it->second.head = next;
+                    level->head = next;
                 }
                 if (next == NIL) {
-                    it->second.tail = prev;
+                    level->tail = prev;
                 }
-                if (it->second.head == NIL) {
-                    levels_.erase(it);
+                if (level->head == NIL) {
+                    levels_.erase(o.price);
                 }
             }
         }
@@ -88,7 +88,7 @@ private:
         uint32_t tail = NIL;
     };
 
-    std::unordered_map<int32_t, Level> levels_;
+    DirectMap<int32_t, Level> levels_;
 };
 
 } // namespace ll
