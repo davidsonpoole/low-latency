@@ -9,11 +9,13 @@
 #include "book/PriceLevelBook.h"
 #include "book/SortedOrderBook.h"
 #include "book/UnsortedOrderBook.h"
-#include "itch50/FileReader.h"
 #include "itch50/Parser.h"
 #include "metrics/HdrHistogram.h"
 #include "metrics/Tsc.h"
 #include "mux/Multiplexor.h"
+#include "reader/BinaryFileReader.h"
+#include "reader/BinarySocketReader.h"
+#include "reader/Reader.h"
 
 namespace {
 
@@ -45,7 +47,7 @@ void printLatency(const ll::HdrHistogram& latency, double ticksPerNs) {
 }
 
 // Instantiated once per book type, so each book's calls inline into its own message loop.
-template <ll::OrderBook Book>
+template <ll::OrderBook Book, template <typename> class ReaderT>
 int run(const std::string& path) {
     ll::itch50::Parser<Book> parser(MAX_STOCKS, MAX_LIVE_ORDERS);
     ll::HdrHistogram latency(HIGHEST_TRACKABLE_TICKS, SIGNIFICANT_DIGITS);
@@ -56,7 +58,9 @@ int run(const std::string& path) {
         latency.record(ll::tscEnd() - start);
     };
 
-    ll::itch50::FileReader reader(path, onMessage);
+    using ReaderImpl = ReaderT<decltype(onMessage)>;
+    static_assert(ll::Reader<ReaderImpl, decltype(onMessage)>);
+    ReaderImpl reader(path, onMessage);
     ll::Multiplexor mux(reader);
 
     const uint64_t timerOverhead = ll::measureTscOverhead();
@@ -80,14 +84,24 @@ int run(const std::string& path) {
 int usage(const char* program) {
     std::cerr << "usage: " << program << " [--book price-level|sorted|unsorted] [file]\n"
               << "  --book  order book implementation (default: price-level)\n"
+              << "  --reader  reader implementation (default: file)\n"
               << "  file    ITCH 5.0 file (default: " << DEFAULT_FILE << ")\n";
     return 2;
 }
 
 } // namespace
 
+template <template <typename> class ReaderT>
+int runWithBook(const std::string& book, const std::string& path, const char* program) {
+    if (book == "price-level") return run<ll::PriceLevelBook, ReaderT>(path);
+    if (book == "sorted") return run<ll::SortedOrderBook, ReaderT>(path);
+    if (book == "unsorted") return run<ll::UnsortedOrderBook, ReaderT>(path);
+    return usage(program);
+}
+
 int main(int argc, char** argv) {
     std::string book = "price-level";
+    std::string reader = "file";
     std::string path = DEFAULT_FILE;
     bool pathGiven = false;
 
@@ -95,6 +109,8 @@ int main(int argc, char** argv) {
         const std::string arg = argv[i];
         if (arg == "--book" && i + 1 < argc) {
             book = argv[++i];
+        } else if (arg == "--reader" && i + 1 < argc) {
+            reader = argv[++i];
         } else if (arg.starts_with("-") || pathGiven) {
             return usage(argv[0]);
         } else {
@@ -104,15 +120,8 @@ int main(int argc, char** argv) {
     }
 
     try {
-        if (book == "price-level") {
-            return run<ll::PriceLevelBook>(path);
-        }
-        if (book == "sorted") {
-            return run<ll::SortedOrderBook>(path);
-        }
-        if (book == "unsorted") {
-            return run<ll::UnsortedOrderBook>(path);
-        }
+        if (reader == "file") return runWithBook<ll::BinaryFileReader>(book, path, argv[0]);
+        if (reader == "socket") return runWithBook<ll::BinarySocketReader>(book, path, argv[0]);
         return usage(argv[0]);
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
