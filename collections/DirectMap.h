@@ -10,7 +10,7 @@
 
 namespace ll {
 
-static long probes_ = 0;
+inline long probes_ = 0;
 
 // Open-addressed map from a nonzero integer key to a uint32_t value. Keys index
 // the table directly (no hash), and 0 marks an empty slot.
@@ -19,7 +19,8 @@ class DirectMap {
 public:
     // capacity must be a power of two.
     explicit DirectMap(std::size_t capacity)
-        : slots_(capacity), capacity_(capacity), mask_(capacity - 1) {
+        : slots_(capacity), capacity_(capacity), mask_(capacity - 1),
+        shift_(64 - std::countr_zero(capacity)) {
         if (!std::has_single_bit(capacity)) {
             throw std::invalid_argument("DirectMap capacity must be a power of two");
         }
@@ -56,7 +57,7 @@ public:
         // Backward-shift deletion: pull later entries into the hole so probes stay unbroken.
         std::size_t hole = idx;
         for (std::size_t i = (idx + 1) & mask_; slots_[i].key && i != idx; i = (i + 1) & mask_) {
-            std::size_t home = slots_[i].key & mask_;
+            std::size_t home = hash(slots_[i].key);
 
             if (((i - home) & mask_) >= ((i - hole) & mask_)) {
                 slots_[hole] = slots_[i];
@@ -74,20 +75,28 @@ private:
         uint32_t value = NIL;
     };
 
+    // Fibonacci hashing: 2^64 / golden ratio, rounded to odd. The top log2(capacity) bits
+    // of the product are the slot.
+    [[nodiscard]] std::size_t hash(K key) const noexcept {
+        constexpr uint64_t GOLDEN = 0x9E3779B97F4A7C15ULL;
+        return (static_cast<uint64_t>(key) * GOLDEN) >> shift_;
+    }
+
     [[nodiscard]] std::size_t probe(K key) const {
-        std::size_t i = key;
+        std::size_t i = hash(key);
         std::size_t steps = 0;
-        while (slots_[i & mask_].key && slots_[i & mask_].key != key && steps != capacity_) {
-            i++;
+        while (slots_[i].key && slots_[i].key != key && steps != capacity_) {
+            i = (i + 1) & mask_;
             steps++;
             probes_++;
         }
-        return i & mask_;
+        return i;
     }
 
     std::vector<Entry> slots_;
     std::size_t capacity_;
     std::size_t mask_;
+    unsigned shift_;
 };
 
 } // namespace ll
