@@ -16,3 +16,9 @@ itch50/itch
 # IDE / OS
 .idea/
 .DS_Store
+
+# perf recordings and benchmark binaries
+perf.data*
+*.data.old
+branch-misses.data
+orderbook_*

@@ -1,0 +1,590 @@
+Build: ./orderbook_noSentinel (round 1)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.51 s (3.98 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              196.9
+  p50               165.0
+  p90               330.8
+  p99               502.5
+  p99.9             675.0
+  p99.99          12299.6
+  p99.999         19919.6
+  max           2909019.3
+Peak live orders: 1924078
+ Performance counter stats for 'taskset -c 2 ./orderbook_noSentinel --book price-level':
+
+   158,464,054,394      cycles                                                                  (66.67%)
+    65,634,142,340      instructions                                                            (83.34%)
+       409,677,206      branch-misses                                                           (83.32%)
+     2,367,301,631      L1-dcache-load-misses                                                   (83.34%)
+       506,472,992      LLC-load-misses                                                         (83.33%)
+         2,842,129      dTLB-load-misses                                                        (83.35%)
+
+      67.562495251 seconds time elapsed
+
+      63.194094000 seconds user
+       2.722832000 seconds sys
+
+
+Build: ./orderbook_sentinelNoPool (round 1)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.71 s (3.97 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              197.6
+  p50               164.2
+  p90               340.8
+  p99               526.7
+  p99.9             710.0
+  p99.99          12206.3
+  p99.999         19666.3
+  max            636968.4
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelNoPool --book price-level':
+
+   158,809,636,703      cycles                                                                  (66.67%)
+    64,489,708,361      instructions                                                            (83.32%)
+       358,163,104      branch-misses                                                           (83.34%)
+     2,435,165,223      L1-dcache-load-misses                                                   (83.32%)
+       518,739,083      LLC-load-misses                                                         (83.32%)
+         9,603,562      dTLB-load-misses                                                        (83.34%)
+
+      67.754383077 seconds time elapsed
+
+      63.329016000 seconds user
+       2.736386000 seconds sys
+
+
+Build: ./orderbook_sentinelPool (round 1)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.69 s (3.97 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              196.8
+  p50               164.2
+  p90               339.2
+  p99               524.2
+  p99.9             704.2
+  p99.99          12099.6
+  p99.999         19599.6
+  max           3040888.5
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelPool --book price-level':
+
+   158,380,262,243      cycles                                                                  (66.68%)
+    64,474,676,138      instructions                                                            (83.36%)
+       360,625,106      branch-misses                                                           (83.33%)
+     2,423,013,938      L1-dcache-load-misses                                                   (83.33%)
+       517,347,187      LLC-load-misses                                                         (83.35%)
+         2,892,668      dTLB-load-misses                                                        (83.31%)
+
+      67.742483168 seconds time elapsed
+
+      63.285556000 seconds user
+       2.600833000 seconds sys
+
+
+Build: ./orderbook_noSentinel (round 2)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.40 s (3.99 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              196.1
+  p50               164.2
+  p90               330.0
+  p99               500.8
+  p99.9             671.7
+  p99.99          12299.6
+  p99.999         19812.9
+  max            418301.7
+Peak live orders: 1924078
+ Performance counter stats for 'taskset -c 2 ./orderbook_noSentinel --book price-level':
+
+   157,795,138,620      cycles                                                                  (66.65%)
+    65,617,304,141      instructions                                                            (83.34%)
+       409,948,029      branch-misses                                                           (83.34%)
+     2,352,549,456      L1-dcache-load-misses                                                   (83.32%)
+       505,762,044      LLC-load-misses                                                         (83.33%)
+         2,971,464      dTLB-load-misses                                                        (83.36%)
+
+      67.443599584 seconds time elapsed
+
+      62.929175000 seconds user
+       2.710837000 seconds sys
+
+
+Build: ./orderbook_sentinelNoPool (round 2)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.42 s (3.99 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              196.4
+  p50               164.2
+  p90               338.3
+  p99               521.7
+  p99.9             700.0
+  p99.99          12099.6
+  p99.999         19266.3
+  max            559839.2
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelNoPool --book price-level':
+
+   158,048,285,681      cycles                                                                  (66.68%)
+    64,478,359,934      instructions                                                            (83.33%)
+       358,748,832      branch-misses                                                           (83.33%)
+     2,424,495,255      L1-dcache-load-misses                                                   (83.33%)
+       515,030,634      LLC-load-misses                                                         (83.34%)
+         2,780,836      dTLB-load-misses                                                        (83.32%)
+
+      67.469499844 seconds time elapsed
+
+      63.109799000 seconds user
+       2.642080000 seconds sys
+
+
+Build: ./orderbook_sentinelPool (round 2)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.51 s (3.98 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              196.7
+  p50               164.2
+  p90               339.2
+  p99               523.3
+  p99.9             702.5
+  p99.99          12106.3
+  p99.999         19226.3
+  max            298609.2
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelPool --book price-level':
+
+   158,429,242,399      cycles                                                                  (66.67%)
+    64,485,605,880      instructions                                                            (83.33%)
+       360,518,899      branch-misses                                                           (83.32%)
+     2,430,560,367      L1-dcache-load-misses                                                   (83.33%)
+       516,786,500      LLC-load-misses                                                         (83.33%)
+         2,780,570      dTLB-load-misses                                                        (83.35%)
+
+      67.566695311 seconds time elapsed
+
+      63.262664000 seconds user
+       2.647185000 seconds sys
+
+
+Build: ./orderbook_noSentinel (round 3)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.18 s (4.00 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              196.0
+  p50               164.2
+  p90               329.2
+  p99               499.2
+  p99.9             665.8
+  p99.99          12346.3
+  p99.999         20306.3
+  max            797279.2
+Peak live orders: 1924078
+ Performance counter stats for 'taskset -c 2 ./orderbook_noSentinel --book price-level':
+
+   157,608,690,468      cycles                                                                  (66.66%)
+    65,608,981,656      instructions                                                            (83.33%)
+       410,635,048      branch-misses                                                           (83.33%)
+     2,371,989,828      L1-dcache-load-misses                                                   (83.33%)
+       505,884,504      LLC-load-misses                                                         (83.33%)
+         1,991,178      dTLB-load-misses                                                        (83.35%)
+
+      67.226651064 seconds time elapsed
+
+      62.914763000 seconds user
+       2.644222000 seconds sys
+
+
+Build: ./orderbook_sentinelNoPool (round 3)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.50 s (3.98 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              196.9
+  p50               165.0
+  p90               339.2
+  p99               522.5
+  p99.9             701.7
+  p99.99          12072.9
+  p99.999         19359.6
+  max            547086.7
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelNoPool --book price-level':
+
+   158,348,157,671      cycles                                                                  (66.66%)
+    64,475,265,068      instructions                                                            (83.32%)
+       359,157,935      branch-misses                                                           (83.35%)
+     2,417,111,607      L1-dcache-load-misses                                                   (83.36%)
+       517,832,685      LLC-load-misses                                                         (83.31%)
+         2,862,658      dTLB-load-misses                                                        (83.32%)
+
+      67.553341345 seconds time elapsed
+
+      63.216377000 seconds user
+       2.659610000 seconds sys
+
+
+Build: ./orderbook_sentinelPool (round 3)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.52 s (3.98 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              197.0
+  p50               164.2
+  p90               339.2
+  p99               524.2
+  p99.9             705.0
+  p99.99          12106.3
+  p99.999         19306.3
+  max           2870713.5
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelPool --book price-level':
+
+   158,392,634,756      cycles                                                                  (66.65%)
+    64,490,925,031      instructions                                                            (83.32%)
+       359,855,126      branch-misses                                                           (83.32%)
+     2,436,964,169      L1-dcache-load-misses                                                   (83.35%)
+       517,748,278      LLC-load-misses                                                         (83.33%)
+         2,816,372      dTLB-load-misses                                                        (83.35%)
+
+      67.578243135 seconds time elapsed
+
+      63.129734000 seconds user
+       2.762592000 seconds sys
+
+
+Build: ./orderbook_noSentinel (round 4)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.55 s (3.98 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              197.0
+  p50               165.0
+  p90               331.7
+  p99               503.3
+  p99.9             671.7
+  p99.99          12406.3
+  p99.999         19372.9
+  max            832110.0
+Peak live orders: 1924078
+ Performance counter stats for 'taskset -c 2 ./orderbook_noSentinel --book price-level':
+
+   158,571,773,028      cycles                                                                  (66.67%)
+    65,649,596,762      instructions                                                            (83.33%)
+       409,404,923      branch-misses                                                           (83.33%)
+     2,377,475,500      L1-dcache-load-misses                                                   (83.35%)
+       506,227,208      LLC-load-misses                                                         (83.31%)
+        13,220,451      dTLB-load-misses                                                        (83.35%)
+
+      67.598913645 seconds time elapsed
+
+      63.217139000 seconds user
+       2.741813000 seconds sys
+
+
+Build: ./orderbook_sentinelNoPool (round 4)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.49 s (3.98 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              197.0
+  p50               164.2
+  p90               339.2
+  p99               523.3
+  p99.9             705.0
+  p99.99          12146.3
+  p99.999         19386.3
+  max            479030.9
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelNoPool --book price-level':
+
+   158,456,282,532      cycles                                                                  (66.67%)
+    64,478,167,859      instructions                                                            (83.33%)
+       359,857,776      branch-misses                                                           (83.33%)
+     2,414,017,099      L1-dcache-load-misses                                                   (83.33%)
+       516,530,329      LLC-load-misses                                                         (83.33%)
+         2,773,557      dTLB-load-misses                                                        (83.34%)
+
+      67.541301292 seconds time elapsed
+
+      63.222171000 seconds user
+       2.695749000 seconds sys
+
+
+Build: ./orderbook_sentinelPool (round 4)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.60 s (3.98 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                17.5
+  mean              197.1
+  p50               164.2
+  p90               339.2
+  p99               524.2
+  p99.9             708.3
+  p99.99          12106.3
+  p99.999         19266.3
+  max           2666269.3
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelPool --book price-level':
+
+   158,727,624,433      cycles                                                                  (66.67%)
+    64,503,806,706      instructions                                                            (83.34%)
+       359,878,554      branch-misses                                                           (83.35%)
+     2,425,155,536      L1-dcache-load-misses                                                   (83.35%)
+       518,645,531      LLC-load-misses                                                         (83.31%)
+         2,849,231      dTLB-load-misses                                                        (83.32%)
+
+      67.654365571 seconds time elapsed
+
+      63.295568000 seconds user
+       2.737627000 seconds sys
+
+
+Build: ./orderbook_noSentinel (round 5)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.69 s (3.97 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              197.7
+  p50               165.0
+  p90               333.3
+  p99               505.8
+  p99.9             679.2
+  p99.99          12412.9
+  p99.999         19906.3
+  max           3608555.2
+Peak live orders: 1924078
+ Performance counter stats for 'taskset -c 2 ./orderbook_noSentinel --book price-level':
+
+   158,875,321,500      cycles                                                                  (66.67%)
+    65,668,266,669      instructions                                                            (83.33%)
+       409,143,754      branch-misses                                                           (83.35%)
+     2,383,405,069      L1-dcache-load-misses                                                   (83.32%)
+       506,996,264      LLC-load-misses                                                         (83.32%)
+        20,277,436      dTLB-load-misses                                                        (83.34%)
+
+      67.742001980 seconds time elapsed
+
+      63.401750000 seconds user
+       2.684485000 seconds sys
+
+
+Build: ./orderbook_sentinelNoPool (round 5)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.62 s (3.97 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                17.5
+  mean              197.2
+  p50               164.2
+  p90               339.2
+  p99               523.3
+  p99.9             704.2
+  p99.99          12206.3
+  p99.999         19506.3
+  max           3916389.4
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelNoPool --book price-level':
+
+   158,751,747,333      cycles                                                                  (66.69%)
+    64,493,051,700      instructions                                                            (83.34%)
+       359,326,795      branch-misses                                                           (83.31%)
+     2,425,796,035      L1-dcache-load-misses                                                   (83.32%)
+       518,760,148      LLC-load-misses                                                         (83.35%)
+         2,815,914      dTLB-load-misses                                                        (83.33%)
+
+      67.674192265 seconds time elapsed
+
+      63.395524000 seconds user
+       2.644073000 seconds sys
+
+
+Build: ./orderbook_sentinelPool (round 5)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      67.87 s (3.96 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              197.1
+  p50               164.2
+  p90               339.2
+  p99               524.2
+  p99.9             706.7
+  p99.99          12086.3
+  p99.999         19399.6
+  max           2288339.3
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_sentinelPool --book price-level':
+
+   158,620,410,279      cycles                                                                  (66.67%)
+    64,501,925,863      instructions                                                            (83.34%)
+       360,831,089      branch-misses                                                           (83.32%)
+     2,423,016,223      L1-dcache-load-misses                                                   (83.35%)
+       518,909,919      LLC-load-misses                                                         (83.31%)
+         3,017,061      dTLB-load-misses                                                        (83.35%)
+
+      67.921841433 seconds time elapsed
+
+      63.265238000 seconds user
+       2.727823000 seconds sys
+
+
