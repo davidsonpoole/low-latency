@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "book/Order.h"
+#include "collections/HugePageAllocator.h"
 #include "collections/Nil.h"
 
 namespace ll {
@@ -41,7 +42,7 @@ public:
     const Order& operator[](uint32_t i) const { return slots_[i]; }
 
 private:
-    std::vector<Order> slots_;
+    std::vector<Order, HugePageAllocator<Order>> slots_;
     uint32_t free_ = NIL;
 };
 

@@ -10,7 +10,7 @@ namespace ll {
 
 class PriceLevelBook {
 public:
-    PriceLevelBook() : levels_(16) {}
+    PriceLevelBook() : levels_(32) {}
 
     void add(OrderPool& pool, uint32_t i) {
         Order& o = pool[i];
@@ -88,7 +88,7 @@ private:
         uint32_t tail = NIL;
     };
 
-    DirectMap<int32_t, Level> levels_;
+    DirectMap<int32_t, Level, 2> levels_;
 };
 
 } // namespace ll
