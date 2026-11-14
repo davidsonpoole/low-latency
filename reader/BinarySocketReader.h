@@ -2,12 +2,14 @@
 
 #include "Endpoint.h"
 #include "UniqueFd.h"
+#include "reader/Reader.h"
 
 #include <arpa/inet.h>
 #include <array>
 #include <cerrno>
 #include <cstddef>
 #include <cstring>
+#include <span>
 #include <netinet/in.h>
 #include <string>
 #include <sys/socket.h>
@@ -16,8 +18,8 @@
 
 namespace ll {
 
-// Reads length-prefixed ITCH frames from a file. Handler is called as
-// handler(const std::byte* message, std::size_t length) for each complete frame.
+// Reads length-prefixed ITCH frames from a TCP socket. Each complete frame goes to the handler
+// through deliver() (see Reader.h).
 template <typename Handler>
 class BinarySocketReader {
 public:
@@ -52,7 +54,8 @@ public:
             if (tail_ - head_ < 2 + len) {
                 break; // partial message
             }
-            handler_(buf_.data() + head_ + 2, len);
+            const std::byte* msg = buf_.data() + head_ + 2;
+            deliver(handler_, msg, len, {msg + len, buf_.data() + tail_});
             head_ += 2 + len;
         }
 
