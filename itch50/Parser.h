@@ -1,11 +1,13 @@
 #pragma once
 
 #include <cassert>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
 #include <optional>
+#include <span>
 #include <type_traits>
 #include <vector>
 
@@ -58,6 +60,22 @@ public:
         case 'U': return handle<OrderReplaceMsg>(buf, len);
         default: return;
         }
+    }
+
+    // As parse(buf, len), but first issues cache hints for the next two messages in ahead
+    // (the bytes after this frame), in two stages so neither hint waits on memory:
+    //   message n+2: prefetch its order-map home slot.
+    //   message n+1: its home slot was prefetched last call and should be cached now, so
+    //                read the order index there and prefetch that pool slot.
+    // By the time n+1 is parsed, the map lookup and the Order it finds are both cached.
+    // Hints never change state; a wrong guess (collision, add, no ref) only wastes one.
+    void parse(const std::byte* buf, std::size_t len, std::span<const std::byte> ahead) {
+        std::size_t at = 0;
+        const uint32_t next1 = peekRef(ahead, at);
+        const uint32_t next2 = peekRef(ahead, at);
+        orders_.prefetch(next2);
+        pool_.prefetch(orders_.homeValue(next1));
+        parse(buf, len);
     }
 
     [[nodiscard]] std::size_t liveOrders() const noexcept { return liveOrders_; }
@@ -166,6 +184,52 @@ private:
         if (o.quantity <= 0) {
             removeOrder(*stock, f);
         }
+    }
+
+    // Every message type that names an existing order (and the adds) carries the ref
+    // at the same offset, so lookahead can read it without decoding the type.
+    static constexpr std::size_t REF_OFFSET = 1 + offsetof(OrderDeleteMsg, orderRefNum);
+    static constexpr std::size_t REF_END = REF_OFFSET + sizeof(uint64_t);
+    static_assert(1 + offsetof(AddOrderMsg, orderRefNum) == REF_OFFSET);
+    static_assert(1 + offsetof(AddOrderAttrMsg, orderRefNum) == REF_OFFSET);
+    static_assert(1 + offsetof(OrderExecutedMsg, orderRefNum) == REF_OFFSET);
+    static_assert(1 + offsetof(OrderExecutedWithPriceMsg, orderRefNum) == REF_OFFSET);
+    static_assert(1 + offsetof(OrderCancelMsg, orderRefNum) == REF_OFFSET);
+    static_assert(1 + offsetof(OrderReplaceMsg, origOrderRefNum) == REF_OFFSET);
+
+    static constexpr std::array<bool, 256> HAS_REF = [] {
+        std::array<bool, 256> t{};
+        for (char c : {'A', 'F', 'E', 'C', 'X', 'D', 'U'}) {
+            t[static_cast<unsigned char>(c)] = true;
+        }
+        return t;
+    }();
+
+    // Reads the frame starting at ahead[at] (length prefix first) and moves at past it.
+    // Returns its order ref truncated as orderRef() does, or 0 if the frame isn't wholly
+    // in ahead or its type has no ref. 0 hashes to map slot 0, a harmless hint target,
+    // so callers never branch on the result.
+    [[nodiscard]] static uint32_t peekRef(std::span<const std::byte> ahead,
+                                          std::size_t& at) noexcept {
+        if (ahead.size() - at < 2) {
+            at = ahead.size();
+            return 0;
+        }
+        const std::size_t len = (std::to_integer<std::size_t>(ahead[at]) << 8) |
+                                std::to_integer<std::size_t>(ahead[at + 1]);
+        const std::size_t frame = at + 2;
+        if (ahead.size() - frame < len) {
+            at = ahead.size();
+            return 0;
+        }
+        at = frame + len;
+        if (len < REF_END) {
+            return 0;
+        }
+        uint64_t netRef;
+        std::memcpy(&netRef, ahead.data() + frame + REF_OFFSET, sizeof netRef);
+        const auto ref = static_cast<uint32_t>(fromBigEndian(netRef));
+        return HAS_REF[std::to_integer<unsigned char>(ahead[frame])] ? ref : 0;
     }
 
     [[nodiscard]] static uint32_t orderRef(uint64_t netRef) noexcept {

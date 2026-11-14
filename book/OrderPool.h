@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <vector>
@@ -36,6 +37,14 @@ public:
     void release(uint32_t i) {
         slots_[i].next = free_;
         free_ = i;
+    }
+
+    // Cache hint for slot i. Touches both ends because a 24-byte Order straddles two
+    // cache lines one time in four; when it doesn't, the second hint hits the same line.
+    void prefetch(uint32_t i) const noexcept {
+        const Order* o = &slots_[i];
+        __builtin_prefetch(o);
+        __builtin_prefetch(reinterpret_cast<const std::byte*>(o) + sizeof(Order) - 1);
     }
 
     Order& operator[](uint32_t i) { return slots_[i]; }

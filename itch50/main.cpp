@@ -3,6 +3,7 @@
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <span>
 #include <string>
 
 #include "book/OrderBook.h"
@@ -52,9 +53,11 @@ int run(const std::string& path) {
     ll::itch50::Parser<Book> parser(MAX_STOCKS, MAX_LIVE_ORDERS);
     ll::HdrHistogram latency(HIGHEST_TRACKABLE_TICKS, SIGNIFICANT_DIGITS);
 
-    auto onMessage = [&](const std::byte* msg, std::size_t len) {
+    // Prefetching for upcoming messages happens inside the timed region: it's work done
+    // on this message's clock.
+    auto onMessage = [&](const std::byte* msg, std::size_t len, std::span<const std::byte> ahead) {
         const uint64_t start = ll::tscStart();
-        parser.parse(msg, len);
+        parser.parse(msg, len, ahead);
         latency.record(ll::tscEnd() - start);
     };
 
