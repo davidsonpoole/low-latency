@@ -78,6 +78,7 @@ int run(const std::string& path) {
               << static_cast<double>(timerOverhead) / ticksPerNs
               << " ns (included in every sample below)\n";
     printLatency(latency, ticksPerNs);
+    std::cout << "Peak live orders: " << parser.peakLiveOrders_;
     return 0;
 }
 

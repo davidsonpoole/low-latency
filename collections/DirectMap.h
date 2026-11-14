@@ -11,9 +11,11 @@ namespace ll {
 
 // Open-addressed map from a nonzero integer key to a value of type V. Keys are placed
 // by Fibonacci hashing with linear probing, and 0 marks an empty slot.
-template <typename K, typename V>
+template <typename K, typename V, unsigned MaxLoadShift = 1, typename Alloc = std::allocator<std::byte>>
 class DirectMap {
 public:
+    static_assert(MaxLoadShift >= 1, "linear probing needs at least half the slots empty");
+
     // capacity must be a power of two, at least 2 (with 1, hash() would shift by 64).
     explicit DirectMap(std::size_t capacity)
         : slots_(capacity), capacity_(capacity), mask_(capacity - 1),
@@ -27,7 +29,7 @@ public:
         assert(key != 0);
         std::size_t idx = probe(key);
         if (slots_[idx].key != key) {
-            if (size_ + 1 > capacity_ / 2) {
+            if (needsGrowth()) {
                 grow();
                 idx = probe(key);
             }
@@ -56,7 +58,7 @@ public:
             // already present
             return;
         }
-        if (size_ + 1 > capacity_ / 2) {
+        if (needsGrowth()) {
             grow();
             idx = probe(key);
         }
@@ -98,6 +100,11 @@ private:
         V value{};
     };
 
+    // True if one more entry would push the table past its maximum load.
+    [[nodiscard]] bool needsGrowth() const noexcept {
+        return ((size_ + 1) << MaxLoadShift) > capacity_;
+    }
+
     // Fibonacci hashing: 2^64 / golden ratio, rounded to odd. The top log2(capacity) bits
     // of the product are the slot.
     [[nodiscard]] std::size_t hash(K key) const noexcept {
@@ -124,8 +131,8 @@ private:
     }
 
     void grow() {
-        std::vector<Entry> old = std::move(slots_);
-        slots_ = std::vector<Entry>(capacity_ * 2);
+        Slots old = std::move(slots_);
+        slots_ = Slots(capacity_ * 2);
         capacity_ *= 2;
         mask_ = capacity_ - 1;
         shift_ = 64 - std::countr_zero(capacity_);
@@ -138,7 +145,8 @@ private:
         }
     }
 
-    std::vector<Entry> slots_;
+    using Slots = std::vector<Entry, typename std::allocator_traits<Alloc>::template rebind_alloc<Entry>>;
+    Slots slots_;
     std::size_t capacity_;
     std::size_t size_ = 0;
     std::size_t mask_;
