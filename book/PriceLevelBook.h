@@ -9,6 +9,9 @@
 
 namespace ll {
 
+inline long peakLiveLevels;
+inline long liveLevels;
+
 // Each price level is a circular doubly linked list threaded through a sentinel slot
 // in the pool. The sentinel's next is the head and its prev is the tail, and an empty
 // list is a sentinel pointing at itself. No link is ever NIL, so linking and unlinking
@@ -22,6 +25,8 @@ public:
         assert(o.prev == NIL && o.next == NIL); // assert order isn't already booked
         Level& level = levels_.findOrInsert(o.price);
         if (level.sentinel == NIL) {
+            liveLevels++;
+            peakLiveLevels = std::max(peakLiveLevels, liveLevels);
             level.sentinel = makeSentinel(pool);
         }
         const uint32_t s = level.sentinel;
@@ -53,6 +58,7 @@ public:
             // level is empty
             levels_.erase(o.price);
             pool.release(prev);
+            liveLevels--;
         }
 
         o.prev = NIL;
