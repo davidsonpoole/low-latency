@@ -50,6 +50,33 @@ void testConstFind() {
     assert(view.find(6) == nullptr);
 }
 
+void testSlotOfAndEraseAt() {
+    using Map = DirectMap<uint64_t, uint32_t>;
+    Map m(8);
+    assert(m.slotOf(42) == Map::npos); // empty map
+
+    m.insert(3, 30);
+    m.insert(4, 40);
+    assert(m.slotOf(42) == Map::npos); // missing key in a non-empty map
+
+    const std::size_t slot = m.slotOf(3);
+    assert(slot != Map::npos && slot < m.capacity());
+    assert(m.valueAt(slot) == 30);
+    assert(&m.valueAt(slot) == m.find(3)); // same storage find() hands out
+
+    m.valueAt(slot) = 31; // writes through valueAt stick
+    assert(*m.find(3) == 31);
+
+    const auto& view = m;
+    assert(view.valueAt(view.slotOf(4)) == 40); // const overloads
+
+    m.eraseAt(slot);
+    assert(m.slotOf(3) == Map::npos);
+    assert(m.find(4) && *m.find(4) == 40); // the neighbour survives the backward shift
+    m.eraseAt(m.slotOf(4));
+    assert(m.empty());
+}
+
 struct Level {
     uint32_t head = 0xFFFFFFFF;
     uint32_t tail = 0xFFFFFFFF;
@@ -108,9 +135,18 @@ void testMatchesUnorderedMap() {
             expected[key] = step;
             break;
         case 1:
+            // Alternate the two erase paths so eraseAt gets the same collision-heavy
+            // workout as erase.
             if (expected.erase(key) == 1) {
-                m.erase(key);
+                if (step % 2 == 0) {
+                    m.erase(key);
+                } else {
+                    const std::size_t slot = m.slotOf(key);
+                    assert(slot != decltype(m)::npos);
+                    m.eraseAt(slot);
+                }
             } else {
+                assert(m.slotOf(key) == decltype(m)::npos);
                 assert(throws([&] { m.erase(key); }));
             }
             break;
@@ -142,6 +178,7 @@ void testCapacityMustBePowerOfTwo() {
 int main() {
     testInsertFindErase();
     testConstFind();
+    testSlotOfAndEraseAt();
     testFindOrInsert();
     testGrowsAndKeepsEveryEntry();
     testMatchesUnorderedMap();

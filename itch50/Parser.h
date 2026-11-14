@@ -37,8 +37,7 @@ public:
     std::size_t peakLiveOrders_ = 0;
 
     Parser(std::size_t maxStocks, uint32_t maxOrders)
-        : pool_(maxOrders), stocks_(maxStocks), orders_(maxOrders*8) {
-        std::cout << "Order map size: " << maxOrders*8 << "\n";
+        : pool_(maxOrders), stocks_(maxStocks), orders_(maxOrders*4) {
     }
 
     // Each Stock refers to pool_, so the parser must stay put.
@@ -121,9 +120,9 @@ private:
         if (!stock) {
             return;
         }
-        const uint32_t i = findOrder(msg.orderRefNum);
-        if (i != NIL) {
-            removeOrder(*stock, i);
+        const Found f = findOrder(msg.orderRefNum);
+        if (f.order != NIL) {
+            removeOrder(*stock, f);
         }
     }
 
@@ -132,13 +131,13 @@ private:
         if (!stock) {
             return;
         }
-        const uint32_t i = findOrder(msg.origOrderRefNum);
-        if (i == NIL) {
+        const Found f = findOrder(msg.origOrderRefNum);
+        if (f.order == NIL) {
             return;
         }
 
-        const Side side = pool_[i].side;
-        removeOrder(*stock, i);
+        const Side side = pool_[f.order].side;
+        removeOrder(*stock, f);
         addOrder(*stock, orderRef(msg.newOrderRefNum), msg.price, msg.quantity, side);
     }
 
@@ -157,15 +156,15 @@ private:
         if (!stock) {
             return;
         }
-        const uint32_t i = findOrder(netRef);
-        if (i == NIL) {
+        const Found f = findOrder(netRef);
+        if (f.order == NIL) {
             return;
         }
 
-        Order& o = pool_[i];
+        Order& o = pool_[f.order];
         o.quantity -= static_cast<int32_t>(fromBigEndian(netShares));
         if (o.quantity <= 0) {
-            removeOrder(*stock, i);
+            removeOrder(*stock, f);
         }
     }
 
@@ -184,13 +183,18 @@ private:
         return &*stock;
     }
 
-    [[nodiscard]] uint32_t findOrder(uint64_t netRef) {
-        const uint32_t* i = orders_.find(orderRef(netRef));
-        if (!i) {
+    struct Found {
+        uint32_t order;
+        std::size_t slot;
+    };
+
+    [[nodiscard]] Found findOrder(uint64_t netRef) const {
+        const std::size_t slot = orders_.slotOf(orderRef(netRef));
+        if (slot == decltype(orders_)::npos) {
             std::cout << "Order not in map\n";
-            return NIL;
+            return {NIL, slot};
         }
-        return *i;
+        return {orders_.valueAt(slot), slot};
     }
 
     void addOrder(StockImpl& stock, uint32_t seq, uint32_t netPrice, uint32_t netQuantity,
@@ -204,11 +208,11 @@ private:
         orders_.insert(seq, i);
     }
 
-    void removeOrder(StockImpl& stock, uint32_t i) {
-        stock.removeOrder(i);
+    void removeOrder(StockImpl& stock, Found f) {
+        stock.removeOrder(f.order);
         liveOrders_--;
-        orders_.erase(pool_[i].seq);
-        pool_.release(i);
+        orders_.eraseAt(f.slot);
+        pool_.release(f.order);
     }
 
     OrderPool pool_; // declared first: Stocks refer to it

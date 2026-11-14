@@ -50,6 +50,22 @@ public:
         return slots_[idx].key == key ? &slots_[idx].value : nullptr;
     }
 
+    static constexpr std::size_t npos = static_cast<std::size_t>(-1);
+
+    // Slot holding key, or npos. Valid only until the next insert, erase or grow
+    [[nodiscard]] std::size_t slotOf(K key) const {
+        const std::size_t idx = probe(key);
+        return slots_[idx].key ? idx : npos;
+    }
+
+    [[nodiscard]] V& valueAt(std::size_t slot) {
+        return slots_[slot].value;
+    }
+
+    [[nodiscard]] const V& valueAt(std::size_t slot) const {
+        return slots_[slot].value;
+    }
+
     void insert(K key, const V& value) {
         assert(key != 0);
         std::size_t idx = probe(key);
@@ -69,17 +85,21 @@ public:
 
     void erase(K key) {
         assert(key != 0);
-        std::size_t idx = probe(key);
+        const std::size_t slot = slotOf(key);
 
-        if (slots_[idx].key != key) {
+        if (slot == npos) {
             throw std::runtime_error("DirectMap key doesn't exist");
         }
+        eraseAt(slot);
+    }
 
-        slots_[idx] = Entry{};
+    void eraseAt(std::size_t slot) {
+        assert(slot < capacity_ && slots_[slot].key != 0);
+        slots_[slot] = Entry{};
 
         // Backward-shift deletion: pull later entries into the hole so probes stay unbroken.
-        std::size_t hole = idx;
-        for (std::size_t i = (idx + 1) & mask_; slots_[i].key; i = (i + 1) & mask_) {
+        std::size_t hole = slot;
+        for (std::size_t i = (slot + 1) & mask_; slots_[i].key; i = (i + 1) & mask_) {
             std::size_t home = hash(slots_[i].key);
 
             if (((i - home) & mask_) >= ((i - hole) & mask_)) {
