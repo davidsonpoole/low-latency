@@ -111,6 +111,13 @@ public:
         --size_;
     }
 
+    // Cache hints. Neither changes the map. prefetch pulls in key's home slot, where
+    // key sits unless it collided. homeValue reads that slot's value whether or not it
+    // holds key (an empty slot's value is V{}), so it is a guess, only good for
+    // choosing what to prefetch next. Any key is allowed, including 0.
+    void prefetch(K key) const noexcept { __builtin_prefetch(&slots_[hash(key)]); }
+    [[nodiscard]] const V& homeValue(K key) const noexcept { return slots_[hash(key)].value; }
+
     [[nodiscard]] std::size_t capacity() const noexcept { return capacity_; }
     [[nodiscard]] bool empty() const noexcept { return size_ == 0; }
 

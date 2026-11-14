@@ -1,9 +1,12 @@
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <span>
+#include <vector>
 
 #include "book/PriceLevelBook.h"
 #include "book/SortedOrderBook.h"
@@ -100,6 +103,80 @@ void testTruncatedAndUnknownMessagesAreIgnored() {
     assert(parser.liveOrders() == 0);
 }
 
+// Appends one length-prefixed frame (type byte + message), the reader's wire format.
+template <typename Msg>
+void appendFrame(std::vector<std::byte>& stream, char type, const Msg& msg) {
+    const auto len = static_cast<uint16_t>(1 + sizeof(Msg));
+    stream.push_back(static_cast<std::byte>(len >> 8));
+    stream.push_back(static_cast<std::byte>(len & 0xFF));
+    stream.push_back(static_cast<std::byte>(type));
+    const auto* p = reinterpret_cast<const std::byte*>(&msg);
+    stream.insert(stream.end(), p, p + sizeof(Msg));
+}
+
+// Lookahead is only a cache hint: parsing with it must give the same book as without,
+// and peekRef must never read past ahead, even when ahead ends mid-frame (as it does at
+// the end of every reader buffer). Each ahead is copied into an exactly-sized heap
+// block and cut short by a varying amount, so ASan flags any over-read.
+void testLookaheadIsOnlyAHint() {
+    std::vector<std::byte> stream;
+    StockDirectoryMsg dir{};
+    dir.stockLocate = be16(LOCATE);
+    appendFrame(stream, 'R', dir);
+    for (uint64_t ref = 1; ref <= 40; ref++) {
+        AddOrderMsg a{};
+        a.stockLocate = be16(LOCATE);
+        a.orderRefNum = be64(ref);
+        a.side = ref % 2 ? 'B' : 'S';
+        a.quantity = be32(100);
+        a.price = be32(static_cast<uint32_t>(5000 + ref % 5));
+        appendFrame(stream, 'A', a);
+    }
+    for (uint64_t ref = 1; ref <= 40; ref += 3) {
+        OrderDeleteMsg d{};
+        d.stockLocate = be16(LOCATE);
+        d.orderRefNum = be64(ref);
+        appendFrame(stream, 'D', d);
+    }
+    for (uint64_t ref = 2; ref <= 40; ref += 3) {
+        OrderReplaceMsg u{};
+        u.stockLocate = be16(LOCATE);
+        u.origOrderRefNum = be64(ref);
+        u.newOrderRefNum = be64(ref + 1000);
+        u.quantity = be32(10);
+        u.price = be32(5001);
+        appendFrame(stream, 'U', u);
+    }
+
+    Parser<ll::PriceLevelBook> plain(16, 1024);
+    Parser<ll::PriceLevelBook> hinted(16, 1024);
+    std::size_t at = 0;
+    for (std::size_t n = 0; at < stream.size(); n++) {
+        const std::size_t len = (std::to_integer<std::size_t>(stream[at]) << 8) |
+                                std::to_integer<std::size_t>(stream[at + 1]);
+        const std::byte* msg = stream.data() + at + 2;
+        const std::size_t next = at + 2 + len;
+
+        const std::size_t rest = stream.size() - next;
+        const std::size_t cut = std::min(rest, n % 40); // 0..39 bytes short of the full rest
+        std::vector<std::byte> ahead(stream.begin() + static_cast<std::ptrdiff_t>(next),
+                                     stream.end() - static_cast<std::ptrdiff_t>(cut));
+
+        plain.parse(msg, len);
+        hinted.parse(msg, len, std::span<const std::byte>(ahead));
+        assert(hinted.liveOrders() == plain.liveOrders());
+        at = next;
+    }
+    assert(plain.liveOrders() == 40 - 14); // 14 deletes; replaces keep the count
+    assert(hinted.liveOrders() == plain.liveOrders());
+
+    // Empty and tiny lookaheads are fine too.
+    Parser<ll::PriceLevelBook> edge(16, 1024);
+    std::vector<std::byte> one{std::byte{0}};
+    edge.parse(stream.data() + 2, 1 + sizeof(StockDirectoryMsg), {});
+    edge.parse(stream.data() + 2, 1 + sizeof(StockDirectoryMsg), std::span<const std::byte>(one));
+}
+
 } // namespace
 
 int main() {
@@ -107,5 +184,6 @@ int main() {
     testLifecycle<ll::SortedOrderBook>();
     testLifecycle<ll::UnsortedOrderBook>();
     testTruncatedAndUnknownMessagesAreIgnored();
+    testLookaheadIsOnlyAHint();
     std::cout << "ParserTest passed\n";
 }
