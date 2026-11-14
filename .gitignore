@@ -19,3 +19,9 @@ matching_engine/main
 # IDE / OS
 .idea/
 .DS_Store
+
+# perf recordings and benchmark binaries
+perf.data*
+*.data.old
+branch-misses.data
+orderbook_*
