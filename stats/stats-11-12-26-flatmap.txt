@@ -1,0 +1,183 @@
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      73.64 s (3.65 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              221.4
+  p50               185.8
+  p90               364.2
+  p99               556.7
+  p99.9             750.0
+  p99.99          13146.3
+  p99.999         21946.3
+  max           3372421.6
+
+ Performance counter stats for 'taskset -c 2 ./orderbook --book price-level':
+
+   174,305,018,831      cycles                                                                  (66.67%)
+    66,300,430,308      instructions                                                            (83.33%)
+       852,447,422      branch-misses                                                           (83.34%)
+     2,655,651,000      L1-dcache-load-misses                                                   (83.33%)
+       537,624,844      LLC-load-misses                                                         (83.33%)
+         4,087,358      dTLB-load-misses                                                        (83.33%)
+
+      73.678893952 seconds time elapsed
+
+      69.652531000 seconds user
+       2.810132000 seconds sys
+
+
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      73.63 s (3.65 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                17.5
+  mean              221.2
+  p50               184.2
+  p90               361.7
+  p99               552.5
+  p99.9             741.7
+  p99.99          12852.9
+  p99.999         27012.9
+  max          12198515.8
+
+ Performance counter stats for 'taskset -c 2 ./orderbook --book price-level':
+
+   172,926,132,187      cycles                                                                  (66.66%)
+    66,069,210,037      instructions                                                            (83.33%)
+       849,154,188      branch-misses                                                           (83.33%)
+     2,629,626,501      L1-dcache-load-misses                                                   (83.33%)
+       528,894,926      LLC-load-misses                                                         (83.35%)
+         3,375,453      dTLB-load-misses                                                        (83.33%)
+
+      73.672768895 seconds time elapsed
+
+      69.224646000 seconds user
+       2.691115000 seconds sys
+
+
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      73.16 s (3.67 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              220.2
+  p50               184.2
+  p90               360.8
+  p99               553.3
+  p99.9             743.3
+  p99.99          12899.6
+  p99.999         22279.6
+  max          18278914.6
+
+ Performance counter stats for 'taskset -c 2 ./orderbook --book price-level':
+
+   172,414,638,749      cycles                                                                  (66.67%)
+    66,032,492,561      instructions                                                            (83.33%)
+       848,559,748      branch-misses                                                           (83.34%)
+     2,621,911,118      L1-dcache-load-misses                                                   (83.32%)
+       528,377,355      LLC-load-misses                                                         (83.34%)
+         3,181,030      dTLB-load-misses                                                        (83.33%)
+
+      73.197777354 seconds time elapsed
+
+      69.060569000 seconds user
+       2.636368000 seconds sys
+
+
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      73.08 s (3.68 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              219.6
+  p50               184.2
+  p90               361.7
+  p99               553.3
+  p99.9             742.5
+  p99.99          12852.9
+  p99.999         20546.3
+  max           8390334.8
+
+ Performance counter stats for 'taskset -c 2 ./orderbook --book price-level':
+
+   172,809,147,787      cycles                                                                  (66.67%)
+    66,090,966,041      instructions                                                            (83.34%)
+       848,709,524      branch-misses                                                           (83.33%)
+     2,631,672,338      L1-dcache-load-misses                                                   (83.34%)
+       528,435,335      LLC-load-misses                                                         (83.33%)
+         4,008,634      dTLB-load-misses                                                        (83.34%)
+
+      73.111161093 seconds time elapsed
+
+      69.061179000 seconds user
+       2.799821000 seconds sys
+
+
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      74.02 s (3.63 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                18.3
+  mean              222.6
+  p50               185.0
+  p90               365.8
+  p99               558.3
+  p99.9             747.5
+  p99.99          13112.9
+  p99.999         27706.3
+  max           3793582.6
+
+ Performance counter stats for 'taskset -c 2 ./orderbook --book price-level':
+
+   173,706,976,441      cycles                                                                  (66.67%)
+    66,058,114,156      instructions                                                            (83.34%)
+       849,447,699      branch-misses                                                           (83.33%)
+     2,682,263,552      L1-dcache-load-misses                                                   (83.34%)
+       527,170,986      LLC-load-misses                                                         (83.31%)
+        28,956,694      dTLB-load-misses                                                        (83.34%)
+
+      74.059055573 seconds time elapsed
+
+      69.430931000 seconds user
+       2.801860000 seconds sys
