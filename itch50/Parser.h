@@ -1,8 +1,6 @@
 #pragma once
 
-#include <bit>
 #include <cassert>
-#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -16,6 +14,7 @@
 #include "book/OrderPool.h"
 #include "book/Stock.h"
 #include "collections/DirectMap.h"
+#include "collections/HugePageAllocator.h"
 #include "itch50/Endian.h"
 #include "itch50/Messages.h"
 
@@ -35,9 +34,12 @@ template <OrderBook Book>
 class Parser {
 public:
     using StockImpl = Stock<Book>;
+    std::size_t peakLiveOrders_ = 0;
 
     Parser(std::size_t maxStocks, uint32_t maxOrders)
-        : pool_(maxOrders), stocks_(maxStocks), orders_(maxOrders) {}
+        : pool_(maxOrders), stocks_(maxStocks), orders_(maxOrders*8) {
+        std::cout << "Order map size: " << maxOrders*8 << "\n";
+    }
 
     // Each Stock refers to pool_, so the parser must stay put.
     Parser(const Parser&) = delete;
@@ -198,6 +200,7 @@ private:
                       static_cast<int32_t>(fromBigEndian(netQuantity)), side);
         stock.addOrder(i);
         liveOrders_++;
+        peakLiveOrders_ = std::max(peakLiveOrders_, liveOrders_);
         orders_.insert(seq, i);
     }
 
@@ -210,7 +213,7 @@ private:
 
     OrderPool pool_; // declared first: Stocks refer to it
     std::vector<std::optional<StockImpl>> stocks_;
-    DirectMap<uint32_t, uint32_t> orders_;
+    DirectMap<uint32_t, uint32_t, 1, HugePageAllocator<std::byte>> orders_;
     std::size_t liveOrders_ = 0;
 };
 
