@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cassert>
 
 #include "book/Order.h"
 #include "book/OrderPool.h"
@@ -8,72 +9,50 @@
 
 namespace ll {
 
+// Each price level is a circular doubly linked list threaded through a sentinel slot
+// in the pool. The sentinel's next is the head and its prev is the tail, and an empty
+// list is a sentinel pointing at itself. No link is ever NIL, so linking and unlinking
+// have no special cases.
 class PriceLevelBook {
 public:
     PriceLevelBook() : levels_(32) {}
 
     void add(OrderPool& pool, uint32_t i) {
         Order& o = pool[i];
+        assert(o.prev == NIL && o.next == NIL); // assert order isn't already booked
         Level& level = levels_.findOrInsert(o.price);
-
-        if (level.tail != NIL && isMoreAggressive(pool[level.tail], o)) {
-            pool[level.tail].next = i;
-            o.prev = level.tail;
-            o.next = NIL;
-            level.tail = i;
-            return;
+        if (level.sentinel == NIL) {
+            level.sentinel = makeSentinel(pool);
         }
+        const uint32_t s = level.sentinel;
 
-        uint32_t prev = NIL;
-        uint32_t curr = level.head;
-
-        while (curr != NIL && isMoreAggressive(pool[curr], o)) {
-            prev = curr;
-            curr = pool[curr].next;
+        // Walk back from the tail. Refs only increase, so a new order is almost always
+        // the least aggressive and this loop runs zero times.
+        uint32_t prev = pool[s].prev;
+        while (prev != s && !isMoreAggressive(pool[prev], o)) {
+            prev = pool[prev].prev;
         }
-
-        if (prev != NIL) {
-            pool[prev].next = i;
-        } else {
-            level.head = i;
-        }
-
-        if (curr != NIL) {
-            pool[curr].prev = i;
-        } else {
-            level.tail = i;
-        }
-
+        const uint32_t next = pool[prev].next;
         o.prev = prev;
-        o.next = curr;
+        o.next = next;
+        pool[prev].next = i;
+        pool[next].prev = i;
     }
 
     void remove(OrderPool& pool, uint32_t i) {
         Order& o = pool[i];
+        assert(o.prev != NIL && o.next != NIL); // removing an order that isn't in the book
 
-        uint32_t prev = o.prev;
-        uint32_t next = o.next;
+        const uint32_t prev = o.prev;
+        const uint32_t next = o.next;
 
-        if (prev != NIL) {
-            pool[prev].next = next;
-        }
-        if (next != NIL) {
-            pool[next].prev = prev;
-        }
+        pool[prev].next = next;
+        pool[next].prev = prev;
 
-        if (prev == NIL || next == NIL) {
-            auto level = levels_.find(o.price);
-            if (level != nullptr) {
-                if (prev == NIL) {
-                    level->head = next;
-                }
-                if (next == NIL) {
-                    level->tail = prev;
-                }
-                if (level->head == NIL) {
-                    levels_.erase(o.price);
-                }
-            }
+        if (prev == next) {
+            // level is empty
+            levels_.erase(o.price);
+            pool.release(prev);
         }
 
         o.prev = NIL;
@@ -84,9 +63,15 @@ public:
 
 private:
     struct Level {
-        uint32_t head = NIL;
-        uint32_t tail = NIL;
+        uint32_t sentinel = NIL; // NIL only for a level findOrInsert just created
     };
+
+    static uint32_t makeSentinel(OrderPool& pool) {
+        const uint32_t s = pool.alloc();
+        pool[s].prev = s;
+        pool[s].next = s;
+        return s;
+    }
 
     DirectMap<int32_t, Level, 2> levels_;
 };
