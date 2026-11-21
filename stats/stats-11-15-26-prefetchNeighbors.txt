@@ -1,0 +1,399 @@
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      52.77 s (5.09 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                26.7
+  mean              140.2
+  p50               109.2
+  p90               245.8
+  p99               397.5
+  p99.9             565.0
+  p99.99          12166.3
+  p99.999         19306.3
+  max           2734263.5
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetch --book price-level':
+
+   122,242,564,221      cycles                                                                  (66.70%)
+    86,594,841,517      instructions                                                            (83.35%)
+       406,230,394      branch-misses                                                           (83.33%)
+     2,220,452,954      L1-dcache-load-misses                                                   (83.38%)
+       247,607,046      LLC-load-misses                                                         (83.29%)
+         2,334,110      dTLB-load-misses                                                        (83.30%)
+
+      52.814107399 seconds time elapsed
+
+      47.995061000 seconds user
+       2.866441000 seconds sys
+
+
+Build: ./orderbook_prefetchNeighbors (round 1)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      55.28 s (4.86 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                32.5
+  mean              149.4
+  p50               119.2
+  p90               256.7
+  p99               410.8
+  p99.9             585.0
+  p99.99          12166.3
+  p99.999         18986.3
+  max           2766861.0
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetchNeighbors --book price-level':
+
+   127,969,837,982      cycles                                                                  (66.66%)
+    98,880,394,163      instructions                                                            (83.32%)
+       408,540,779      branch-misses                                                           (83.32%)
+     2,229,357,220      L1-dcache-load-misses                                                   (83.33%)
+       251,192,714      LLC-load-misses                                                         (83.32%)
+         7,651,438      dTLB-load-misses                                                        (83.36%)
+
+      55.331206040 seconds time elapsed
+
+      50.488139000 seconds user
+       2.754472000 seconds sys
+
+
+Build: ./orderbook_prefetch (round 2)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      53.22 s (5.05 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                25.8
+  mean              141.0
+  p50               110.8
+  p90               248.3
+  p99               399.2
+  p99.9             568.3
+  p99.99          12079.6
+  p99.999         18852.9
+  max            828934.2
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetch --book price-level':
+
+   122,638,873,633      cycles                                                                  (66.71%)
+    86,566,284,685      instructions                                                            (83.35%)
+       403,663,185      branch-misses                                                           (83.32%)
+     2,192,088,604      L1-dcache-load-misses                                                   (83.35%)
+       247,443,423      LLC-load-misses                                                         (83.28%)
+         4,082,253      dTLB-load-misses                                                        (83.35%)
+
+      53.267578114 seconds time elapsed
+
+      48.221437000 seconds user
+       2.811137000 seconds sys
+
+
+Build: ./orderbook_prefetchNeighbors (round 2)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      55.29 s (4.86 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                31.7
+  mean              148.7
+  p50               118.3
+  p90               255.8
+  p99               407.5
+  p99.9             580.8
+  p99.99          12226.3
+  p99.999         18946.3
+  max            440862.5
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetchNeighbors --book price-level':
+
+   127,695,399,870      cycles                                                                  (66.66%)
+    98,934,923,290      instructions                                                            (83.33%)
+       408,011,919      branch-misses                                                           (83.34%)
+     2,219,520,010      L1-dcache-load-misses                                                   (83.34%)
+       250,942,593      LLC-load-misses                                                         (83.35%)
+         4,142,004      dTLB-load-misses                                                        (83.31%)
+
+      55.339824943 seconds time elapsed
+
+      50.323391000 seconds user
+       2.810570000 seconds sys
+
+
+Build: ./orderbook_prefetch (round 3)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      53.45 s (5.03 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                28.3
+  mean              141.5
+  p50               110.8
+  p90               249.2
+  p99               400.8
+  p99.9             570.8
+  p99.99          11966.3
+  p99.999         18972.9
+  max           2815508.5
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetch --book price-level':
+
+   123,142,482,557      cycles                                                                  (66.69%)
+    86,589,346,421      instructions                                                            (83.36%)
+       405,405,910      branch-misses                                                           (83.32%)
+     2,180,392,295      L1-dcache-load-misses                                                   (83.35%)
+       248,198,105      LLC-load-misses                                                         (83.33%)
+         4,266,282      dTLB-load-misses                                                        (83.30%)
+
+      53.495439912 seconds time elapsed
+
+      48.492294000 seconds user
+       2.752733000 seconds sys
+
+
+Build: ./orderbook_prefetchNeighbors (round 3)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      55.23 s (4.87 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                33.3
+  mean              148.7
+  p50               118.3
+  p90               255.8
+  p99               407.5
+  p99.9             580.8
+  p99.99          12126.3
+  p99.999         18812.9
+  max           2887208.5
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetchNeighbors --book price-level':
+
+   127,438,065,561      cycles                                                                  (66.67%)
+    98,853,209,996      instructions                                                            (83.34%)
+       407,055,968      branch-misses                                                           (83.31%)
+     2,205,728,135      L1-dcache-load-misses                                                   (83.35%)
+       250,378,482      LLC-load-misses                                                         (83.32%)
+         4,102,481      dTLB-load-misses                                                        (83.35%)
+
+      55.277129806 seconds time elapsed
+
+      50.285343000 seconds user
+       2.743807000 seconds sys
+
+
+Build: ./orderbook_prefetch (round 4)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      53.18 s (5.05 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                26.7
+  mean              140.9
+  p50               110.0
+  p90               248.3
+  p99               399.2
+  p99.9             566.7
+  p99.99          11939.6
+  p99.999         18586.3
+  max           2730546.8
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetch --book price-level':
+
+   122,446,551,775      cycles                                                                  (66.69%)
+    86,545,893,880      instructions                                                            (83.35%)
+       405,441,341      branch-misses                                                           (83.30%)
+     2,177,640,730      L1-dcache-load-misses                                                   (83.37%)
+       247,660,737      LLC-load-misses                                                         (83.33%)
+         4,116,275      dTLB-load-misses                                                        (83.31%)
+
+      53.228090873 seconds time elapsed
+
+      48.169664000 seconds user
+       2.789007000 seconds sys
+
+
+Build: ./orderbook_prefetchNeighbors (round 4)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      55.24 s (4.87 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                32.5
+  mean              148.6
+  p50               118.3
+  p90               255.0
+  p99               405.8
+  p99.9             577.5
+  p99.99          11986.3
+  p99.999         18732.9
+  max           2626253.5
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetchNeighbors --book price-level':
+
+   127,318,808,434      cycles                                                                  (66.66%)
+    98,844,596,490      instructions                                                            (83.31%)
+       406,875,273      branch-misses                                                           (83.32%)
+     2,196,128,297      L1-dcache-load-misses                                                   (83.32%)
+       249,838,453      LLC-load-misses                                                         (83.34%)
+         4,151,450      dTLB-load-misses                                                        (83.35%)
+
+      55.289102972 seconds time elapsed
+
+      50.261206000 seconds user
+       2.722774000 seconds sys
+
+
+Build: ./orderbook_prefetch (round 5)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      53.17 s (5.05 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                25.8
+  mean              140.8
+  p50               110.0
+  p90               248.3
+  p99               399.2
+  p99.9             569.2
+  p99.99          12012.9
+  p99.999         18772.9
+  max           1699918.4
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetch --book price-level':
+
+   122,482,522,095      cycles                                                                  (66.62%)
+    86,526,482,298      instructions                                                            (83.32%)
+       404,309,465      branch-misses                                                           (83.35%)
+     2,180,523,861      L1-dcache-load-misses                                                   (83.32%)
+       246,380,571      LLC-load-misses                                                         (83.37%)
+         4,116,509      dTLB-load-misses                                                        (83.33%)
+
+      53.219758661 seconds time elapsed
+
+      48.230342000 seconds user
+       2.740149000 seconds sys
+
+
+Build: ./orderbook_prefetchNeighbors (round 5)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      55.46 s (4.85 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                32.5
+  mean              148.7
+  p50               118.3
+  p90               255.8
+  p99               407.5
+  p99.9             581.7
+  p99.99          12012.9
+  p99.999         18826.3
+  max           1539520.9
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_prefetchNeighbors --book price-level':
+
+   127,509,279,753      cycles                                                                  (66.67%)
+    98,825,597,690      instructions                                                            (83.32%)
+       409,352,311      branch-misses                                                           (83.34%)
+     2,194,791,308      L1-dcache-load-misses                                                   (83.38%)
+       250,653,513      LLC-load-misses                                                         (83.30%)
+         4,274,776      dTLB-load-misses                                                        (83.31%)
+
+      55.504090482 seconds time elapsed
+
+      50.404323000 seconds user
+       2.663411000 seconds sys
+
+

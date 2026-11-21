@@ -7,7 +7,7 @@ set -euo pipefail
 # Builds are named relative to the repo root, so run from there wherever we're called from.
 cd "$(dirname "$0")/.."
 
-builds=(./orderbook_reverted ./orderbook_prefetch)
+builds=(./orderbook)
 rounds=5
 events=cycles,instructions,branch-misses,L1-dcache-load-misses,LLC-load-misses,dTLB-load-misses
 
