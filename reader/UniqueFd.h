@@ -7,8 +7,6 @@
 #include <utility>
 #include <unistd.h>
 
-#endif // LOW_LATENCY_UNIQUEFD_H
-
 namespace ll {
 
 class UniqueFd {
@@ -45,4 +43,6 @@ private:
     int fd_ = -1;
 };
 
-}
+} // namespace ll
+
+#endif // LOW_LATENCY_UNIQUEFD_H
