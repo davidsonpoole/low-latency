@@ -8,6 +8,7 @@ echo always | sudo tee /sys/kernel/mm/transparent_hugepage/defrag
 ## for initializing kernel isolcpus settings
 echo bb | sudo tee /sys/devices/virtual/workqueue/cpumask # remove kernel work queues on CPUs 2 and 6 (isolated core)
 sudo sysctl -w vm.stat_interval=120 # reduce kernel CPU counter interval
+sudo sysctl -w vm.compact_unevictable_allowed=0 # compaction leaves mlock'd pages where they are
 
 ## Verify everything above (and the isolated boot entry) is in effect. Boot settings come
 ## from scripts/arch-isolated.conf installed as a systemd-boot entry.
@@ -37,6 +38,7 @@ expect "intel_pstate no_turbo" "$(cat /sys/devices/system/cpu/intel_pstate/no_tu
 expect "cpu2 scaling_governor" "$(cat /sys/devices/system/cpu/cpu2/cpufreq/scaling_governor)" "performance"
 expect "workqueue cpumask" "$(mask /sys/devices/virtual/workqueue/cpumask)" "bb"
 expect "vm.stat_interval" "$(cat /proc/sys/vm/stat_interval)" "120"
+expect "vm.compact_unevictable_allowed" "$(cat /proc/sys/vm/compact_unevictable_allowed)" "0"
 
 if ((missing)); then
     echo "WARN: $missing setting(s) not in effect; results won't be comparable with isolated runs" >&2
