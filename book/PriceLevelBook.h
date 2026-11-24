@@ -15,7 +15,7 @@ inline long liveLevels = 0;
 
 class PriceLevelBook {
 public:
-    PriceLevelBook() : levels_(32) {}
+    PriceLevelBook() : levels_(512) {}
 
     void add(OrderPool& pool, uint32_t i) {
         Order& o = pool[i];

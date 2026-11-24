@@ -1,0 +1,400 @@
+Build: ./orderbook_fadvise (round 1)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.57 s (5.21 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                26.7
+  mean              138.4
+  p50               109.2
+  p90               247.5
+  p99               393.3
+  p99.9             547.5
+  p99.99           1617.1
+  p99.999          7659.6
+  max            362441.0
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_fadvise --book price-level':
+
+   122,352,172,529      cycles                                                                
+    88,306,270,529      instructions                                                          
+       388,316,514      branch-misses                                                         
+     1,778,205,038      L1-dcache-load-misses                                                 
+       251,031,765      LLC-load-misses                                                       
+         1,752,596      dTLB-load-misses                                                      
+
+      51.616239745 seconds time elapsed
+
+      48.430616000 seconds user
+       2.651176000 seconds sys
+
+
+Build: ./orderbook_levelSize512 (round 1)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.62 s (5.21 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                25.8
+  mean              138.5
+  p50               110.0
+  p90               246.7
+  p99               391.7
+  p99.9             536.7
+  p99.99           1161.3
+  p99.999          7706.3
+  max            155286.7
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_levelSize512 --book price-level':
+
+   122,486,279,505      cycles                                                                
+    88,113,527,725      instructions                                                          
+       371,599,720      branch-misses                                                         
+     1,780,632,205      L1-dcache-load-misses                                                 
+       254,302,057      LLC-load-misses                                                       
+         1,713,310      dTLB-load-misses                                                      
+
+      51.670644791 seconds time elapsed
+
+      48.477115000 seconds user
+       2.661267000 seconds sys
+
+
+Build: ./orderbook_fadvise (round 2)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.86 s (5.18 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                25.8
+  mean              139.5
+  p50               110.0
+  p90               249.2
+  p99               398.3
+  p99.9             553.3
+  p99.99           1585.4
+  p99.999          7699.6
+  max            259604.3
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_fadvise --book price-level':
+
+   123,111,524,469      cycles                                                                
+    88,305,198,019      instructions                                                          
+       387,886,713      branch-misses                                                         
+     1,782,852,581      L1-dcache-load-misses                                                 
+       256,885,635      LLC-load-misses                                                       
+         1,716,806      dTLB-load-misses                                                      
+
+      51.908609646 seconds time elapsed
+
+      48.755596000 seconds user
+       2.643251000 seconds sys
+
+
+Build: ./orderbook_levelSize512 (round 2)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.62 s (5.21 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                26.7
+  mean              138.6
+  p50               110.8
+  p90               247.5
+  p99               391.7
+  p99.9             537.5
+  p99.99           1162.1
+  p99.999          7739.6
+  max            172057.6
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_levelSize512 --book price-level':
+
+   122,534,112,865      cycles                                                                
+    88,128,474,954      instructions                                                          
+       371,850,571      branch-misses                                                         
+     1,773,731,765      L1-dcache-load-misses                                                 
+       255,118,441      LLC-load-misses                                                       
+         1,736,923      dTLB-load-misses                                                      
+
+      51.663942501 seconds time elapsed
+
+      48.523119000 seconds user
+       2.634778000 seconds sys
+
+
+Build: ./orderbook_fadvise (round 3)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.53 s (5.22 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                25.8
+  mean              138.3
+  p50               109.2
+  p90               247.5
+  p99               394.2
+  p99.9             547.5
+  p99.99           1577.1
+  p99.999          7512.9
+  max            260531.8
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_fadvise --book price-level':
+
+   122,260,473,165      cycles                                                                
+    88,307,314,514      instructions                                                          
+       388,005,889      branch-misses                                                         
+     1,779,486,801      L1-dcache-load-misses                                                 
+       251,070,239      LLC-load-misses                                                       
+         1,755,782      dTLB-load-misses                                                      
+
+      51.576292368 seconds time elapsed
+
+      48.410145000 seconds user
+       2.633593000 seconds sys
+
+
+Build: ./orderbook_levelSize512 (round 3)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.54 s (5.21 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                25.8
+  mean              138.4
+  p50               110.0
+  p90               246.7
+  p99               392.5
+  p99.9             538.3
+  p99.99           1161.3
+  p99.999          7679.6
+  max            189750.9
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_levelSize512 --book price-level':
+
+   122,257,794,684      cycles                                                                
+    88,072,473,859      instructions                                                          
+       370,189,223      branch-misses                                                         
+     1,775,560,768      L1-dcache-load-misses                                                 
+       254,783,842      LLC-load-misses                                                       
+         1,762,164      dTLB-load-misses                                                      
+
+      51.586838626 seconds time elapsed
+
+      48.443139000 seconds user
+       2.599712000 seconds sys
+
+
+Build: ./orderbook_fadvise (round 4)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.54 s (5.21 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                25.8
+  mean              138.3
+  p50               109.2
+  p90               247.5
+  p99               394.2
+  p99.9             546.7
+  p99.99           1574.6
+  p99.999          7572.9
+  max            232282.6
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_fadvise --book price-level':
+
+   122,257,854,042      cycles                                                                
+    88,300,250,636      instructions                                                          
+       389,197,160      branch-misses                                                         
+     1,776,563,075      L1-dcache-load-misses                                                 
+       250,882,165      LLC-load-misses                                                       
+         1,761,547      dTLB-load-misses                                                      
+
+      51.584337188 seconds time elapsed
+
+      48.415595000 seconds user
+       2.627342000 seconds sys
+
+
+Build: ./orderbook_levelSize512 (round 4)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.54 s (5.21 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                25.8
+  mean              138.4
+  p50               110.0
+  p90               246.7
+  p99               391.7
+  p99.9             536.7
+  p99.99           1160.4
+  p99.999          7632.9
+  max            157176.7
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_levelSize512 --book price-level':
+
+   122,296,324,931      cycles                                                                
+    88,094,055,095      instructions                                                          
+       370,234,416      branch-misses                                                         
+     1,778,518,307      L1-dcache-load-misses                                                 
+       254,506,054      LLC-load-misses                                                       
+         1,734,344      dTLB-load-misses                                                      
+
+      51.589472119 seconds time elapsed
+
+      48.432750000 seconds user
+       2.626268000 seconds sys
+
+
+Build: ./orderbook_fadvise (round 5)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.62 s (5.21 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   16.7 ns (included in every sample below)
+latency per message (ns):
+  min                25.8
+  mean              138.5
+  p50               109.2
+  p90               247.5
+  p99               395.0
+  p99.9             548.3
+  p99.99           1577.1
+  p99.999          7472.9
+  max            317764.3
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_fadvise --book price-level':
+
+   122,481,986,059      cycles                                                                
+    88,302,417,784      instructions                                                          
+       388,400,035      branch-misses                                                         
+     1,782,788,085      L1-dcache-load-misses                                                 
+       251,619,837      LLC-load-misses                                                       
+         1,778,298      dTLB-load-misses                                                      
+
+      51.668715299 seconds time elapsed
+
+      48.499059000 seconds user
+       2.636991000 seconds sys
+
+
+Build: ./orderbook_levelSize512 (round 5)
+Start of messages
+Start of system hours
+Start of market hours
+End of market hours
+End of system hours
+End of messages
+messages:     268744780
+live orders:  0
+elapsed:      51.55 s (5.21 M msgs/s)
+tsc rate:     2.40 GHz
+timer cost:   15.8 ns (included in every sample below)
+latency per message (ns):
+  min                26.7
+  mean              138.3
+  p50               110.0
+  p90               246.7
+  p99               391.7
+  p99.9             536.7
+  p99.99           1160.4
+  p99.999          7599.6
+  max            188619.3
+Peak live orders: 1924078
+Peak live levels: 784060
+
+ Performance counter stats for 'taskset -c 2 ./orderbook_levelSize512 --book price-level':
+
+   122,287,182,719      cycles                                                                
+    88,100,078,702      instructions                                                          
+       372,147,617      branch-misses                                                         
+     1,774,935,917      L1-dcache-load-misses                                                 
+       254,112,101      LLC-load-misses                                                       
+         1,796,375      dTLB-load-misses                                                      
+
+      51.594453338 seconds time elapsed
+
+      48.433432000 seconds user
+       2.621617000 seconds sys
+
+
