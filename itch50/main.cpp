@@ -71,9 +71,9 @@ template <ll::OrderBook Book, template <typename> class ReaderT>
 int run(const std::string& path, const SpikeOptions& spikeOpts) {
 
     // lock memory
-    if (mlockall(MCL_CURRENT | MCL_FUTURE) > 0) {
-        std::cerr << "Unable to lock memory. Error: " << errno << '\n';
-    }
+    // if (mlockall(MCL_CURRENT | MCL_FUTURE) != 0) {
+    //     std::perror("mlockall");
+    // }
 
     ll::itch50::Parser<Book> parser(MAX_STOCKS, MAX_LIVE_ORDERS);
     ll::HdrHistogram latency(HIGHEST_TRACKABLE_TICKS, SIGNIFICANT_DIGITS);

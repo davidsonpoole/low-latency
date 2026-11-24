@@ -5,7 +5,7 @@ build's runs. Experiments and steps are defined in plot_cdfs.py.
 
 usage: scripts/plot_tables.py [out_dir]     (needs matplotlib; default out_dir stats/tables)
 """
-import statistics as st, sys
+import statistics as st, sys, textwrap
 from pathlib import Path
 
 import matplotlib
@@ -91,7 +91,9 @@ class Table:
         self.W = 0.6 + sum(widths)
         self.top = 1.0                       # space for title + subtitle
         self.head_h = 0.45
-        self.H = self.top + self.head_h + n_rows * row_h + 0.55
+        foot = textwrap.wrap(footnote, int((self.W - 0.6) / 0.062))   # ~0.062 in per character at 8 pt
+        self.foot_h = 0.55 + 0.16 * (len(foot) - 1)
+        self.H = self.top + self.head_h + n_rows * row_h + self.foot_h
         self.fig = plt.figure(figsize=(self.W, self.H), dpi=160)
         self.fig.patch.set_facecolor(SURFACE)
         self.ax = self.fig.add_axes([0, 0, 1, 1])
@@ -100,7 +102,8 @@ class Table:
         self.ax.axis("off")
         self.text(0.3, 0.42, title, size=15, weight="bold", color=INK)
         self.text(0.3, 0.74, subtitle, size=9.5, color=INK2)
-        self.text(0.3, self.H - 0.25, footnote, size=8, color=MUTED)
+        for i, line in enumerate(foot):
+            self.text(0.3, self.H - self.foot_h + 0.3 + 0.16 * i, line, size=8, color=MUTED)
         y = self.top + self.head_h
         self.ax.plot([0.3, self.W - 0.3], [y, y], color=AXIS, linewidth=1)
 
@@ -135,7 +138,7 @@ class Table:
                 self.text(x, y0 + self.row_h / 2, val, ha="right", weight=weight)
 
     def save(self, path):
-        y = self.H - 0.55
+        y = self.H - self.foot_h
         self.ax.plot([0.3, self.W - 0.3], [y, y], color=GRID, linewidth=0.8)
         self.fig.savefig(path, facecolor=SURFACE)
         plt.close(self.fig)
@@ -189,8 +192,11 @@ def main():
     for name, title, sers in COMPARISONS:
         comparison(name, title, sers, LAT, "latency", FOOT_LAT)
         comparison(name, title, sers, PERF, "perf", FOOT_PERF)
-    combined(LAT, "latency", FOOT_LAT)
-    combined(PERF, "perf", FOOT_PERF)
+    rerun = ("  Isolated core onwards were rerun in one session on Nov 22, which runs about 3% slower "
+             "than the Nov 18-20 sessions across every build. The isolated core row compares against an earlier "
+             "session (Nov 14), so treat its body-percentile change as approximate.")
+    combined(LAT, "latency", FOOT_LAT + rerun)
+    combined(PERF, "perf", FOOT_PERF + rerun)
 
 
 if __name__ == "__main__":

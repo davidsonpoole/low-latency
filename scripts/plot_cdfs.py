@@ -27,6 +27,12 @@ TICK_LABELS = [k for k, _ in PCTS]
 
 # Reference palette (dataviz skill): categorical slots in fixed order, an ordinal blue ramp, chrome.
 CATEGORICAL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
+# Thirteen distinct line colours for the all-steps plot: five extra hues for the early steps (spread
+# out on the right of the plot) followed by the palette's eight slots in fixed order for the later
+# steps, which bunch together. Checked with the dataviz validator: lightness band, chroma floor,
+# adjacent CVD separation and the normal-vision floor all pass.
+STEP_COLORS = ["#8d6e00", "#00a5c8", "#a33b8f", "#7cb518", "#b5651d",
+               "#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 RAMP = ["#86b6ef", "#6da7ec", "#5598e7", "#3987e5", "#2a78d6", "#256abf",
         "#1c5cab", "#184f95", "#104281", "#0d366b"]
 SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
@@ -82,14 +88,22 @@ STEPS = {
     "thp": ("stats-11-11-26-tlb.txt", B, "Transparent Huge Pages"),
     "flat": ("stats-11-12-26-flatmap.txt", B, "Flat map"),
     "align": ("stats-11-12-26-alignment.txt", B, "Alignment"),
-    "map16": ("stats-11-13-26-orderMapSize.txt", "./orderbook_16", "hugetlb + 16M map"),
+    # hugetlb and the bigger order map arrived together; the 4M build of the same session isolates each
+    "huge4": ("stats-11-13-26-orderMapSize.txt", "./orderbook_4", "Reserved Huge Pages"),
+    "map16": ("stats-11-13-26-orderMapSize.txt", "./orderbook_16", "16M order map"),
     "probe": ("stats-11-13-26-probe.txt", "./orderbook_2", "Single probe on order erase"),
     "sentinel": ("stats-11-14-26-sentinel.txt", B, "Sentinel"),
     "level": ("stats-11-14-26-restored.txt", "./orderbook_reverted", "Single probe on level erase"),
+    # both single-probe changes (order erase, then level erase) as one step in the all-steps views
+    "erase": ("stats-11-14-26-restored.txt", "./orderbook_reverted", "Single probe on erase"),
     "prefetch": ("stats-11-14-26-prefetch.txt", "./orderbook_prefetch", "Two-stage prefetch"),
     "neigh": ("stats-11-15-26-prefetchNeighbors.txt", "./orderbook_prefetchNeighbors", "+ neighbour prefetch"),
-    "iso": ("stats-11-18-26-isolcpus.txt", B, "Isolated core"),
-    "ra": ("stats-11-20-26-increaseReadahead.txt", B, "+ 4 MB readahead, none sched"),
+    # steps 9-12 rerun in one session on Nov 22 (iso: readahead 128 KB + mq-deadline; ra onwards: 4 MB + none)
+    "iso": ("stats-11-22-26-isolated-core-rerun.txt", "./orderbook_prefetch", "Isolated core"),
+    "ra": ("stats-11-22-26-tenThrough12-rerun.txt", "./orderbook_prefetch", "+ 4 MB readahead, none sched"),
+    "lock": ("stats-11-22-26-memoryLocking20.txt", "./orderbook_memoryLocking", "+ POSIX read, fadvise, mlockall"),
+    "fadvise": ("stats-11-22-26-tenThrough12-rerun.txt", "./orderbook_fadvise", "+ POSIX read, fadvise"),
+    "lvl512": ("stats-11-22-26-tenThrough12-rerun.txt", "./orderbook_levelSize512", "Level maps start at 512 slots"),
 }
 s = lambda key: series(*STEPS[key])
 
@@ -102,6 +116,7 @@ COMPARISONS = [
         series("stats-11-12-26-orders4M.txt", B, "4M orders"),
         series("stats-11-12-26-orders8M.txt", B, "8M orders"),
         series("stats-11-12-26-orders16M.txt", B, "16M orders")]),
+    ("05b-reserved-huge-pages", "Reserved Huge Pages", [s("flat"), s("huge4")]),
     ("06-order-map-size", "Order map size (hugetlb)", [
         series("stats-11-13-26-orderMapSize.txt", f"./orderbook_{n}", f"{n}M map") for n in (4, 8, 16, 32)]),
     ("07-probe", "Single probe on order erase", [
@@ -118,8 +133,15 @@ COMPARISONS = [
         series("stats-11-15-26-prefetchNeighbors.txt", "./orderbook_prefetch", "Two-stage prefetch"), s("neigh")]),
     ("13-isolcpus", "Core isolation", [s("prefetch"), s("iso")]),
     ("14-readahead", "Readahead + I/O scheduler", [s("iso"), s("ra")]),
+    ("15-memory-locking", "POSIX read + fadvise(DONTNEED) + mlockall", [
+        series("stats-11-22-26-memoryLocking20.txt", "./orderbook_prefetch", "Two-stage prefetch"),
+        series("stats-11-22-26-memoryLocking20.txt", "./orderbook_fadvise", "+ POSIX read, fadvise"),
+        series("stats-11-22-26-memoryLocking20.txt", "./orderbook_memoryLocking", "+ mlockall")]),
+    ("16-level-size-512", "Level maps start at 512 slots", [
+        series("stats-11-22-26-tenThrough12-rerun.txt", "./orderbook_fadvise", "32 slots (POSIX read, fadvise)"), s("lvl512")]),
+    ("00-first-vs-latest", "First run vs latest", [s("baseline"), s("lvl512")]),
 ]
-PROGRESSION = ["baseline", "hash", "thp", "flat", "map16", "probe", "level", "prefetch", "iso", "ra"]
+PROGRESSION = ["baseline", "hash", "thp", "flat", "huge4", "map16", "erase", "prefetch", "iso", "ra", "fadvise", "lvl512"]
 
 
 def axes(title, subtitle):
@@ -154,17 +176,18 @@ def fmt_ns(x, _):
     return f"{x:g} ns"
 
 
-def draw(ax, ser, color, runs=True, width=2.0):
+def draw(ax, ser, color, runs=True, width=2.0, style="-"):
     if runs:
         for c in ser["runs"]:
             ax.plot(c, NINES, color=color, linewidth=0.7, alpha=0.3)
     m = ser["median"]
-    ax.plot(m, NINES, color=color, linewidth=width, marker="o", markersize=4.5,
+    ax.plot(m, NINES, color=color, linewidth=width, linestyle=style, marker="o", markersize=4.5,
             markeredgecolor=SURFACE, markeredgewidth=1, label=ser["label"])
 
 
 def legend(ax, **kw):
-    leg = ax.legend(loc="lower right", frameon=True, fontsize=9, labelcolor=INK, **kw)
+    kw.setdefault("loc", "lower right" if "bbox_to_anchor" not in kw else "lower left")
+    leg = ax.legend(frameon=True, fontsize=9, labelcolor=INK, **kw)
     leg.get_frame().set_facecolor(SURFACE)
     leg.get_frame().set_edgecolor(GRID)
 
@@ -172,8 +195,10 @@ def legend(ax, **kw):
 def summary(sers):
     first, last = sers[0]["median"], sers[-1]["median"]
     pct = lambda i: (last[i] / first[i] - 1) * 100
-    return (f"{sers[-1]['label']} vs {sers[0]['label']}:  p50 {pct(0):+.0f}%   p99 {pct(2):+.0f}%   "
-            f"p99.9 {pct(3):+.0f}%   p99.99 {pct(4):+.0f}%   (medians of each build's runs)")
+    text = (f"{sers[-1]['label']} vs {sers[0]['label']}:  p50 {pct(0):+.0f}%   p99 {pct(2):+.0f}%   "
+            f"p99.9 {pct(3):+.0f}%   p99.99 {pct(4):+.0f}%")
+    note = "   (medians of each build's runs)"
+    return text + note if len(text + note) <= 150 else text   # keep the subtitle inside the figure
 
 
 def main():
@@ -189,12 +214,16 @@ def main():
 
     sers = [s(k) for k in PROGRESSION]
     fig, ax = axes("Latency CDF across every kept step",
-                   "Median of each step's runs; darker = later. Reverted experiments omitted. " +
+                   "Median of each step's runs. Reverted experiments omitted. " +
                    f"p99: {sers[0]['median'][2]:,.0f} → {sers[-1]['median'][2]:,.0f} ns")
-    for color, ser in zip(RAMP, sers):
-        draw(ax, ser, color, runs=False, width=1.8)
-    handles, labels = ax.get_legend_handles_labels()
-    legend(ax, title="Step (oldest first)", title_fontsize=9)
+    # one colour per step, aligned to the newest step; past twelve steps the oldest share a colour
+    colors = STEP_COLORS[-len(sers):] if len(sers) <= len(STEP_COLORS) else \
+        [STEP_COLORS[i % len(STEP_COLORS)] for i in range(len(sers))]
+    for i, (color, ser) in enumerate(zip(colors, sers)):
+        draw(ax, {**ser, "label": f"{i + 1}. {ser['label']}"}, color, runs=False, width=1.8)
+    fig.set_size_inches(13.5, 6.2)                 # room for the legend beside the plot, not over it
+    fig.subplots_adjust(left=0.07, right=0.73)
+    legend(ax, title="Step (oldest first)", title_fontsize=9, bbox_to_anchor=(1.02, 0), borderaxespad=0)
     fig.savefig(OUT / "all-steps.png", facecolor=SURFACE)
     plt.close(fig)
     print(OUT / "all-steps.png")
