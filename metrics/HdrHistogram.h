@@ -10,6 +10,8 @@
 
 namespace ll {
 
+// *Disclaimer* Vibe coded
+
 // High Dynamic Range histogram: fixed relative precision across a huge value range,
 // using the same bucket layout as HdrHistogram. Each bucket doubles the width of the
 // one before it while keeping the same number of sub-buckets, so a value is always
