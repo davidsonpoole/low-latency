@@ -12,9 +12,6 @@
 
 namespace ll {
 
-// Hands one frame to the handler. ahead is the rest of the reader's buffer after this
-// frame (possibly ending mid-frame), so a handler can prefetch for the messages coming
-// next. Handlers that don't take it get handler(message, length).
 template <typename Handler>
 void deliver(Handler& handler, const std::byte* msg, std::size_t len,
              std::span<const std::byte> ahead) {

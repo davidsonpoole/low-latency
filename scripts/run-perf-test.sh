@@ -7,9 +7,9 @@ set -euo pipefail
 # Builds are named relative to the repo root, so run from there wherever we're called from.
 cd "$(dirname "$0")/.."
 
-builds=(./orderbook_prefetch ./orderbook_fadvise ./orderbook_levelSize512)
+builds=(./orderbook_levelSize512)
 #builds=(./orderbook_prefetch)
-rounds=5
+rounds=50
 events=cycles,instructions,branch-misses,L1-dcache-load-misses,LLC-load-misses,dTLB-load-misses
 
 for build in "${builds[@]}"; do
@@ -25,7 +25,7 @@ fi
 
 for ((round = 1; round <= rounds; round++)); do
     for build in "${builds[@]}"; do
-        echo "Build: $build (round $round)"
+        echo "Build: $build (round $round) $(date '+%F %T')"
         scripts/compactPages.sh > /dev/null
         GLIBC_TUNABLES=glibc.malloc.hugetlb=1 perf stat -e "$events" \
             taskset -c 2 "$build" --book price-level

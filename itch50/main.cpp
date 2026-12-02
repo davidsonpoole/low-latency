@@ -59,8 +59,6 @@ int run(const std::string& path) {
     ll::itch50::Parser<Book> parser(MAX_STOCKS, MAX_LIVE_ORDERS);
     ll::HdrHistogram latency(HIGHEST_TRACKABLE_TICKS, SIGNIFICANT_DIGITS);
 
-    // Prefetching for upcoming messages happens inside the timed region: it's work done
-    // on this message's clock.
     auto onMessage = [&](const std::byte* msg, std::size_t len, std::span<const std::byte> ahead) {
         const uint64_t start = ll::tscStart();
         parser.parse(msg, len, ahead);
