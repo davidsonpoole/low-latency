@@ -10,6 +10,12 @@ echo bb | sudo tee /sys/devices/virtual/workqueue/cpumask # remove kernel work q
 sudo sysctl -w vm.stat_interval=120 # reduce kernel CPU counter interval
 sudo sysctl -w vm.compact_unevictable_allowed=0 # compaction leaves mlock'd pages where they are
 
+## disk holding data/: big readahead and no I/O scheduler, so reading the ITCH file needs fewer
+## requests and doesn't wake kblockd workers on the isolated core
+disk=nvme0n1
+echo 4096 | sudo tee /sys/block/$disk/queue/read_ahead_kb # 4 MB readahead (default 128 KB)
+echo none | sudo tee /sys/block/$disk/queue/scheduler # dispatch straight to NVMe queues (default mq-deadline)
+
 ## Verify everything above (and the isolated boot entry) is in effect. Boot settings come
 ## from scripts/arch-isolated.conf installed as a systemd-boot entry.
 missing=0
@@ -39,6 +45,8 @@ expect "cpu2 scaling_governor" "$(cat /sys/devices/system/cpu/cpu2/cpufreq/scali
 expect "workqueue cpumask" "$(mask /sys/devices/virtual/workqueue/cpumask)" "bb"
 expect "vm.stat_interval" "$(cat /proc/sys/vm/stat_interval)" "120"
 expect "vm.compact_unevictable_allowed" "$(cat /proc/sys/vm/compact_unevictable_allowed)" "0"
+expect "$disk read_ahead_kb" "$(cat /sys/block/$disk/queue/read_ahead_kb)" "4096"
+expect "$disk scheduler" "$(sed -E 's/.*\[(.*)\].*/\1/' /sys/block/$disk/queue/scheduler)" "none" # active one is in [ ]
 
 if ((missing)); then
     echo "WARN: $missing setting(s) not in effect; results won't be comparable with isolated runs" >&2
