@@ -80,68 +80,77 @@ def series(file, build, label):
     return {"label": label, "runs": curves, "median": median, "rows": runs}
 
 
-# Experiments in the order they were run. Single-build files are compared with the step before.
-B = "./orderbook"
+# Every step rebuilt from today's code with the later features stripped (build/steps/) and rerun on
+# Dec 3 in three batches: 0-5 on a normal boot with THP off, 6-8 on the same boot with THP on
+# (enabled=always, defrag=always), 9-11 on the isolated boot (9 with readahead 128 KB + mq-deadline,
+# 10-11 with 4 MB + none). Readahead stayed at 128 KB + mq-deadline until step 10.
+F05, F68, F9, F10 = ("stats-12-03-26-steps0-5.txt", "stats-12-03-26-steps6-8.txt",
+                     "stats-12-03-26-step9.txt", "stats-12-03-26-steps10-11.txt")
 STEPS = {
-    "baseline": ("stats-11-11-26.txt", B, "Baseline (no hashing)"),
-    "hash": ("stats-11-12-26.txt", B, "Hash map"),
-    "thp": ("stats-11-11-26-tlb.txt", B, "Transparent Huge Pages"),
-    "flat": ("stats-11-12-26-flatmap.txt", B, "Flat map"),
-    "align": ("stats-11-12-26-alignment.txt", B, "Alignment"),
-    # hugetlb and the bigger order map arrived together; the 4M build of the same session isolates each
-    "huge4": ("stats-11-13-26-orderMapSize.txt", "./orderbook_4", "Reserved Huge Pages"),
-    "map16": ("stats-11-13-26-orderMapSize.txt", "./orderbook_16", "16M order map"),
-    "probe": ("stats-11-13-26-probe.txt", "./orderbook_2", "Single probe on order erase"),
-    "sentinel": ("stats-11-14-26-sentinel.txt", B, "Sentinel"),
-    "level": ("stats-11-14-26-restored.txt", "./orderbook_reverted", "Single probe on level erase"),
-    # both single-probe changes (order erase, then level erase) as one step in the all-steps views
-    "erase": ("stats-11-14-26-restored.txt", "./orderbook_reverted", "Single probe on erase"),
-    "prefetch": ("stats-11-14-26-prefetch.txt", "./orderbook_prefetch", "Two-stage prefetch"),
-    "neigh": ("stats-11-15-26-prefetchNeighbors.txt", "./orderbook_prefetchNeighbors", "+ neighbour prefetch"),
-    # steps 9-12 rerun in one session on Nov 22 (iso: readahead 128 KB + mq-deadline; ra onwards: 4 MB + none)
-    "iso": ("stats-11-22-26-isolated-core-rerun.txt", "./orderbook_prefetch", "Isolated core"),
-    "ra": ("stats-11-22-26-tenThrough12-rerun.txt", "./orderbook_prefetch", "+ 4 MB readahead, none sched"),
-    "lock": ("stats-11-22-26-memoryLocking20.txt", "./orderbook_memoryLocking", "+ POSIX read, fadvise, mlockall"),
-    "fadvise": ("stats-11-22-26-tenThrough12-rerun.txt", "./orderbook_fadvise", "+ POSIX read, fadvise"),
-    "lvl512": ("stats-11-22-26-tenThrough12-rerun.txt", "./orderbook_levelSize512", "Level maps start at 512 slots"),
+    "baseline": (F05, "./orderbook_s00_baseline", "Baseline (no hashing)"),
+    "hash": (F05, "./orderbook_s01_hash", "Hash map for order storage"),
+    "map8": (F05, "./orderbook_s02_map8M", "8M-slot order map"),
+    "map16": (F05, "./orderbook_s02_map16M", "16M-slot order map"),
+    "map32": (F05, "./orderbook_s02_map32", "32M-slot order map"),
+    "flat": (F05, "./orderbook_s03_flat", "Flat price-level map"),
+    "lvl512": (F05, "./orderbook_s04_lvl512", "Level maps start at 512 slots"),
+    "erase": (F05, "./orderbook_s05_erase", "Single probe on erase"),
+    "thp": (F68, "./orderbook_s05_erase", "Transparent Huge Pages"),
+    "huge": (F68, "./orderbook_s07_hugetlb", "Reserved huge pages"),
+    "prefetch": (F68, "./orderbook_s08_prefetch", "Two-stage prefetch"),
+    "iso": (F9, "./orderbook_s08_prefetch", "Isolated core"),
+    "ra": (F10, "./orderbook_s08_prefetch", "4 MB readahead, none sched"),
+    "fadvise": (F10, "./orderbook_s11_fadvise", "POSIX read + fadvise"),
 }
 s = lambda key: series(*STEPS[key])
 
 COMPARISONS = [
-    ("01-hash-map", "Hash map vs baseline", [s("baseline"), s("hash")]),
-    ("02-thp", "Transparent Huge Pages", [s("hash"), s("thp")]),
-    ("03-flat-map", "Flat map", [s("thp"), s("flat")]),
-    ("04-alignment", "Alignment (reverted)", [s("flat"), s("align")]),
-    ("05-order-pool-size", "Order pool size", [
-        series("stats-11-12-26-orders4M.txt", B, "4M orders"),
-        series("stats-11-12-26-orders8M.txt", B, "8M orders"),
-        series("stats-11-12-26-orders16M.txt", B, "16M orders")]),
-    ("05b-reserved-huge-pages", "Reserved Huge Pages", [s("flat"), s("huge4")]),
-    ("06-order-map-size", "Order map size (hugetlb)", [
-        series("stats-11-13-26-orderMapSize.txt", f"./orderbook_{n}", f"{n}M map") for n in (4, 8, 16, 32)]),
-    ("07-probe", "Single probe on order erase", [
-        series("stats-11-13-26-probe.txt", "./orderbook_1", "Two probes"), s("probe")]),
-    ("08-sentinel", "Sentinel level (reverted)", [s("probe"), s("sentinel")]),
-    ("09-sentinel-pool", "Sentinel pool (reverted)", [
-        series("stats-11-14-26-sentinelPool.txt", f"./orderbook_{b}", lbl) for b, lbl in
-        (("noSentinel", "No sentinel"), ("sentinelNoPool", "Sentinel, no pool"), ("sentinelPool", "Sentinel + pool"))]),
-    ("10-level-erase", "Single probe on level erase", [
-        series("stats-11-14-26-restored.txt", "./orderbook_noSentinel", "No sentinel"), s("level")]),
-    ("11-prefetch", "Two-stage prefetch", [
-        series("stats-11-14-26-prefetch.txt", "./orderbook_reverted", "No prefetch"), s("prefetch")]),
-    ("12-neighbour-prefetch", "Neighbour prefetch (reverted)", [
-        series("stats-11-15-26-prefetchNeighbors.txt", "./orderbook_prefetch", "Two-stage prefetch"), s("neigh")]),
-    ("13-isolcpus", "Core isolation", [s("prefetch"), s("iso")]),
-    ("14-readahead", "Readahead + I/O scheduler", [s("iso"), s("ra")]),
-    ("15-memory-locking", "POSIX read + fadvise(DONTNEED) + mlockall", [
-        series("stats-11-22-26-memoryLocking20.txt", "./orderbook_prefetch", "Two-stage prefetch"),
-        series("stats-11-22-26-memoryLocking20.txt", "./orderbook_fadvise", "+ POSIX read, fadvise"),
-        series("stats-11-22-26-memoryLocking20.txt", "./orderbook_memoryLocking", "+ mlockall")]),
-    ("16-level-size-512", "Level maps start at 512 slots", [
-        series("stats-11-22-26-tenThrough12-rerun.txt", "./orderbook_fadvise", "32 slots (POSIX read, fadvise)"), s("lvl512")]),
-    ("00-first-vs-latest", "First run vs latest", [s("baseline"), s("lvl512")]),
+    ("01-hash-map", "1. Hash map for order storage", [s("baseline"), s("hash")]),
+    ("02-order-map-size", "2. Order map preallocation", [
+        {**s("hash"), "label": "4M slots"}, {**s("map8"), "label": "8M slots"},
+        {**s("map16"), "label": "16M slots"}, {**s("map32"), "label": "32M slots"}]),
+    ("03-flat-map", "3. Flat price-level map (no std::unordered_map)", [s("map32"), s("flat")]),
+    ("04-level-size-512", "4. Level map preallocation (32 → 512 slots)", [
+        {**s("flat"), "label": "32 slots"}, {**s("lvl512"), "label": "512 slots"}]),
+    ("05-probe-on-erase", "5. Single probe on erase", [s("lvl512"), s("erase")]),
+    ("06-thp", "6. Transparent Huge Pages", [{**s("erase"), "label": "THP off"}, {**s("thp"), "label": "THP on"}]),
+    ("07-reserved-huge-pages", "7. Reserved huge pages", [s("thp"), s("huge")]),
+    ("08-prefetch", "8. Two-stage prefetch", [s("huge"), s("prefetch")]),
+    ("09-isolcpus", "9. Isolating the core from the kernel", [s("prefetch"), s("iso")]),
+    ("10-readahead", "10. Readahead + no I/O scheduler", [s("iso"), s("ra")]),
+    ("11-fadvise", "11. POSIX read + fadvise(DONTNEED)", [s("ra"), s("fadvise")]),
+    ("00-first-vs-latest", "Baseline vs latest", [s("baseline"), s("fadvise")]),
 ]
-PROGRESSION = ["baseline", "hash", "thp", "flat", "huge4", "map16", "erase", "prefetch", "iso", "ra", "fadvise", "lvl512"]
+# Leave-one-out: the final build, and the final build with one feature taken out (build/steps/loo/),
+# interleaved in one batch on the isolated boot with 4 MB readahead + none scheduler. Isolation and
+# readahead are system settings, so they can't be left out per build.
+LOO_FILE = "stats-12-03-26-leave-one-out.txt"
+LOO = [(f"./orderbook_loo_{b}", label) for b, label in (
+    ("full", "Final build (everything)"),
+    ("noHash", "− hashing (low bits of order ID)"),
+    ("map4M", "− 32M map (4M slots)"),
+    ("unorderedLevels", "− flat level map (std::unordered_map)"),
+    ("levels32", "− 512-slot level maps (32 slots)"),
+    ("doubleProbe", "− single probe on erase"),
+    ("noTHP", "− transparent huge pages"),
+    ("noHugetlb", "− reserved huge pages"),
+    ("noPrefetch", "− two-stage prefetch"),
+    ("noFadvise", "− POSIX read + fadvise (ifstream)"))]
+
+
+# Recheck of the rows the first leave-one-out batch got wrong: page cache dropped before every run
+# (compactPages.sh), and a final build with DirectMap::grow() kept out of line so insert() inlines
+# again, which is how the build without hugetlb already compiled.
+RECHECK_FILE = "stats-12-03-26-leave-one-out-recheck.txt"
+RECHECK = [(f"./orderbook_loo_{b}", label) for b, label in (
+    ("full", "Final build (everything)"),
+    ("full_coldGrow", "Final build, cold grow()"),
+    ("noHugetlb", "− reserved huge pages"),
+    ("noFadvise", "− POSIX read + fadvise (ifstream)"))]
+
+
+PROGRESSION = ["baseline", "hash", "map32", "flat", "lvl512", "erase", "thp", "huge", "prefetch", "iso", "ra",
+               "fadvise"]
 
 
 def axes(title, subtitle):
@@ -213,17 +222,17 @@ def main():
         print(OUT / f"{name}.png")
 
     sers = [s(k) for k in PROGRESSION]
-    fig, ax = axes("Latency CDF across every kept step",
-                   "Median of each step's runs. Reverted experiments omitted. " +
+    fig, ax = axes("Latency CDF across every step",
+                   "Median of each step's runs. " +
                    f"p99: {sers[0]['median'][2]:,.0f} → {sers[-1]['median'][2]:,.0f} ns")
     # one colour per step, aligned to the newest step; past twelve steps the oldest share a colour
     colors = STEP_COLORS[-len(sers):] if len(sers) <= len(STEP_COLORS) else \
         [STEP_COLORS[i % len(STEP_COLORS)] for i in range(len(sers))]
     for i, (color, ser) in enumerate(zip(colors, sers)):
-        draw(ax, {**ser, "label": f"{i + 1}. {ser['label']}"}, color, runs=False, width=1.8)
+        draw(ax, {**ser, "label": f"{i}. {ser['label']}"}, color, runs=False, width=1.8)
     fig.set_size_inches(13.5, 6.2)                 # room for the legend beside the plot, not over it
     fig.subplots_adjust(left=0.07, right=0.73)
-    legend(ax, title="Step (oldest first)", title_fontsize=9, bbox_to_anchor=(1.02, 0), borderaxespad=0)
+    legend(ax, title="Step", title_fontsize=9, bbox_to_anchor=(1.02, 0), borderaxespad=0)
     fig.savefig(OUT / "all-steps.png", facecolor=SURFACE)
     plt.close(fig)
     print(OUT / "all-steps.png")

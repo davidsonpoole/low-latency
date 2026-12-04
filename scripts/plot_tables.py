@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render the stats/ comparisons as PNG tables: latency and perf counters, one table per
-experiment plus a combined table across every kept step. Every number is the median across a
+experiment plus a combined table across every step. Every number is the median across a
 build's runs. Experiments and steps are defined in plot_cdfs.py.
 
 usage: scripts/plot_tables.py [out_dir]     (needs matplotlib; default out_dir stats/tables)
@@ -12,7 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from plot_cdfs import COMPARISONS, PROGRESSION, STATS, s, SURFACE, INK, INK2, MUTED, GRID, AXIS
+from plot_cdfs import COMPARISONS, PROGRESSION, LOO, LOO_FILE, RECHECK, RECHECK_FILE, STATS, s, series, SURFACE, INK, INK2, MUTED, GRID, AXIS
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else STATS / "tables"
 STRIPE, GOOD, BAD = "#f4f3ef", "#006300", "#d03b3b"
@@ -168,7 +168,7 @@ def combined(metrics, kind, footnote):
     sers = [s(k) for k in PROGRESSION]
     col_w = max(1.15, max(len(m[0]) for m in metrics) * 0.075 + 0.25)
     t = Table([2.9] + [col_w] * len(metrics), len(sers) + 1, 0.5,
-              f"Every kept step — {kind}", "Change shown against the step before; last row is the total", footnote)
+              f"Every step — {kind}", "Change shown against the step before; last row is the total", footnote)
     t.header(["step"] + [m[0] for m in metrics])
     for r, ser in enumerate(sers):
         cells = []
@@ -176,7 +176,7 @@ def combined(metrics, kind, footnote):
             v = median(ser, get)
             d = delta(v, median(sers[r - 1], get), better) if r else ("", MUTED)
             cells.append((fmt(v) if v is not None else "—", *d))
-        t.row(r, f"{r + 1}. {ser['label']}" + (marks(ser) if kind == "perf" else ""), cells)
+        t.row(r, f"{r}. {ser['label']}" + (marks(ser) if kind == "perf" else ""), cells)
     cells = []
     for label, get, fmt, better in metrics:
         a, b = median(sers[0], get), median(sers[-1], get)
@@ -186,17 +186,44 @@ def combined(metrics, kind, footnote):
     t.save(OUT / f"{kind}-all-steps.png")
 
 
+def leave_one_out(metrics, kind, footnote, file=LOO_FILE, builds=LOO, name="leave-one-out", title="Leave one out"):
+    """The final build, then one row per feature left out, each showing the change vs the final build."""
+    if not (STATS / file).exists():
+        return
+    sers = [series(file, build, label) for build, label in builds]
+    col_w = max(1.15, max(len(m[0]) for m in metrics) * 0.075 + 0.25)
+    t = Table([3.6] + [col_w] * len(metrics), len(sers), 0.5, f"{title} — {kind}",
+              "Each row is the final build with one feature removed; change shown against the final build "
+              "(red = worse without it, so the feature helps)", footnote)
+    t.header(["build"] + [m[0] for m in metrics])
+    for r, ser in enumerate(sers):
+        cells = []
+        for label, get, fmt, better in metrics:
+            v = median(ser, get)
+            d = delta(v, median(sers[0], get), better) if r else ("", MUTED)
+            cells.append((fmt(v) if v is not None else "—", *d))
+        t.row(r, ser["label"] + (marks(ser) if kind == "perf" else ""), cells, bold=r == 0)
+    t.save(OUT / f"{kind}-{name}.png")
+
+
 def main():
     for kind in ("latency", "perf"):
         (OUT / kind).mkdir(parents=True, exist_ok=True)
     for name, title, sers in COMPARISONS:
         comparison(name, title, sers, LAT, "latency", FOOT_LAT)
         comparison(name, title, sers, PERF, "perf", FOOT_PERF)
-    rerun = ("  Isolated core onwards were rerun in one session on Nov 22, which runs about 3% slower "
-             "than the Nov 18-20 sessions across every build. The isolated core row compares against an earlier "
-             "session (Nov 14), so treat its body-percentile change as approximate.")
-    combined(LAT, "latency", FOOT_LAT + rerun)
-    combined(PERF, "perf", FOOT_PERF + rerun)
+    runs = ("  All steps rerun on Dec 3: 0-5 normal boot with THP off, 6-8 same boot with THP on, "
+            "9-11 isolated boot (4 MB readahead + none scheduler from step 10).")
+    combined(LAT, "latency", FOOT_LAT + runs)
+    combined(PERF, "perf", FOOT_PERF + runs)
+    loo = "  One interleaved batch on Dec 3, isolated boot, 4 MB readahead + none scheduler, THP on."
+    leave_one_out(LAT, "latency", FOOT_LAT + loo)
+    leave_one_out(PERF, "perf", FOOT_PERF + loo)
+    re = ("  One interleaved batch on Dec 3, isolated boot, 4 MB readahead + none scheduler, THP on, "
+          "page cache dropped before every run.")
+    for metrics, kind, foot in ((LAT, "latency", FOOT_LAT), (PERF, "perf", FOOT_PERF)):
+        leave_one_out(metrics, kind, foot + re, RECHECK_FILE, RECHECK, "leave-one-out-recheck",
+                      "Leave one out, recheck")
 
 
 if __name__ == "__main__":
