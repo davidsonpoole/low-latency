@@ -39,7 +39,7 @@ public:
     std::size_t peakLiveOrders_ = 0;
 
     Parser(std::size_t maxStocks, uint32_t maxOrders)
-        : pool_(maxOrders), stocks_(maxStocks), orders_(maxOrders*4) {
+        : pool_(maxOrders), stocks_(maxStocks), orders_(maxOrders * 8) { // 32M slots for 4M orders
     }
 
     // Each Stock refers to pool_, so the parser must stay put.
