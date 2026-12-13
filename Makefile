@@ -29,6 +29,8 @@ TESTFLAGS := -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
 ITCH     := orderbook
 GEN      := itch-generator
 
+GTEST := $(shell pkg-config --cflags --libs gtest_main 2>/dev/null)
+
 TEST_SRCS := $(wildcard tests/*.cpp)
 TEST_BINS := $(TEST_SRCS:tests/%.cpp=build/tests/%)
 
@@ -51,7 +53,7 @@ $(GEN)-debug: $(GEN_SRC) $(HEADERS)
 
 build/tests/%: tests/%.cpp $(HEADERS)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXSTD) $(WARN) $(INCLUDES) $(COMMON) $(TESTFLAGS) -o $@ $<
+	$(CXX) $(CXXSTD) $(WARN) $(INCLUDES) $(COMMON) $(TESTFLAGS) -o $@ $< $(GTEST)
 
 .PHONY: all debug test clean
 all:   $(ITCH) $(GEN)

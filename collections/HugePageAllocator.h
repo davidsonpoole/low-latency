@@ -22,12 +22,18 @@ struct HugePageAllocator {
 
     [[nodiscard]] T* allocate(std::size_t n) {
         const std::size_t bytes = roundUp(n * sizeof(T));
-        void* p = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB | MAP_POPULATE, -1, 0);
+        void* p = MAP_FAILED;
+#ifdef MAP_HUGETLB // Linux only; macOS has no MAP_HUGETLB, so it goes straight to normal pages
+        p = mmap(nullptr, bytes, PROT_READ | PROT_WRITE,
+                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB | POPULATE, -1, 0);
         if (p == MAP_FAILED) {
             std::cerr << "warning: no reserved huge pages for " << (bytes >> 20)
                         << " MB, using normal pages\n";
+        }
+#endif
+        if (p == MAP_FAILED) {
             p = mmap(nullptr, bytes, PROT_READ | PROT_WRITE,
-                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_POPULATE, -1, 0);
+                       MAP_PRIVATE | MAP_ANONYMOUS | POPULATE, -1, 0);
             if (p == MAP_FAILED) {
                 throw std::bad_alloc();
             }
@@ -44,6 +50,13 @@ struct HugePageAllocator {
     }
 
 private:
+    // MAP_POPULATE (prefault every page up front) is Linux only too.
+#ifdef MAP_POPULATE
+    static constexpr int POPULATE = MAP_POPULATE;
+#else
+    static constexpr int POPULATE = 0;
+#endif
+
     static std::size_t roundUp(std::size_t bytes) {
         return (bytes + HUGE_PAGE - 1) & ~(HUGE_PAGE - 1);
     }
